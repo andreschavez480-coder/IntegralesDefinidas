@@ -31,22 +31,6 @@ const METHODS: MethodConfig[] = [
     description: 'Centros de subintervalo',
     tag: 'Preciso',
   },
-  {
-    id: 'trapezoid',
-    name: 'Regla Trapezoidal',
-    symbol: 'T_n',
-    formula: '(L_n + R_n) / 2',
-    description: 'Interpolación trapezoidal',
-    tag: 'Orden 2',
-  },
-  {
-    id: 'simpson',
-    name: 'Regla de Simpson',
-    symbol: 'S_n',
-    formula: '(2M_n + T_n) / 3',
-    description: 'Aproximación parabólica',
-    tag: 'Orden 4',
-  },
 ];
 
 export const MethodSelector: React.FC<MethodSelectorProps> = ({
@@ -58,7 +42,7 @@ export const MethodSelector: React.FC<MethodSelectorProps> = ({
       <label className="block text-xs font-medium text-zinc-300 uppercase tracking-wider">
         Método de Aproximación
       </label>
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
         {METHODS.map((m) => {
           const isSelected = method === m.id;
           return (

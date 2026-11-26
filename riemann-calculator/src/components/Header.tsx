@@ -1,6 +1,6 @@
 import React, { useRef, useState, useEffect } from 'react';
 
-export type TabType = 'riemann' | 'indefinite' | 'help';
+export type TabType = 'riemann' | 'help';
 
 interface HeaderProps {
   activeTab: TabType;
@@ -72,20 +72,6 @@ export const Header: React.FC<HeaderProps> = ({ activeTab, setActiveTab }) => {
             Sumas de Riemann (Definidas)
           </button>
 
-          <button
-            ref={(el) => {
-              buttonRefs.current['indefinite'] = el;
-            }}
-            type="button"
-            onClick={() => setActiveTab('indefinite')}
-            className={`relative z-10 px-4 py-2 rounded-xl text-xs sm:text-sm font-medium transition-colors duration-200 cursor-pointer whitespace-nowrap select-none ${
-              activeTab === 'indefinite'
-                ? 'text-white font-semibold'
-                : 'text-zinc-400 hover:text-zinc-200'
-            }`}
-          >
-            Integral Indefinida (Polinomios)
-          </button>
 
           <button
             ref={(el) => {

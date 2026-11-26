@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-type SectionCategory = 'all' | 'guide' | 'methods' | 'indefinite' | 'matrix';
+type SectionCategory = 'all' | 'guide' | 'methods' | 'matrix';
 
 interface MethodDetail {
   id: string;
@@ -69,62 +69,16 @@ const METHODS_DATA: MethodDetail[] = [
     whenToUse: [
       'Cuando se requiere una precisión significativamente mayor que las sumas izquierda o derecha sin disparar el valor de n.',
       'Curvas suaves donde los triángulos de error por encima y por debajo de la curva se cancelan naturalmente.',
-      'Integración numérica de propósito general cuando métodos de orden superior resultan innecesariamente complejos.',
-      'Es aproximadamente dos veces más precisa que la Regla Trapezoidal para el mismo número de particiones.',
+      'Integración numérica de propósito general cuando se busca simplicidad y alta exactitud.',
+      'Excelente compromiso entre sencillez y alta precisión evaluando un punto representativo por intervalo.',
     ],
     underOverBehavior:
       'Subestima en curvas cóncavas hacia arriba (f\'\' > 0); Sobreestima en curvas cóncavas hacia abajo (f\'\' < 0).',
     pros: [
       'Convergencia cuadrática O(1/n²)',
-      'La cancelación geométrica del error ofrece aproximadamente el doble de exactitud que el método trapezoidal',
+      'La cancelación geométrica natural de errores por encima y por debajo de la curva ofrece gran exactitud',
     ],
     cons: ['Requiere evaluar la función en puntos medios fraccionarios'],
-  },
-  {
-    id: 'trapezoid',
-    name: 'Regla Trapezoidal',
-    symbol: 'T_n',
-    order: 'O(1/n²)',
-    formula: 'T_n = (Δx / 2) · [f(x_0) + 2f(x_1) + ... + 2f(x_{n-1}) + f(x_n)]',
-    samplePoint: 'Segmento secante que une (x_{i-1}, f(x_{i-1})) con (x_i, f(x_i))',
-    description:
-      'Sustituye la parte superior plana de los rectángulos por segmentos secantes rectos, formando trapecios bajo la curva. Equivale exactamente al promedio (L_n + R_n) / 2.',
-    whenToUse: [
-      'Integrar datos experimentales tabulados donde los valores solo se conocen en nodos fijos {x_0, x_1, ..., x_n}.',
-      'Funciones periódicas evaluadas sobre periodos completos (donde exhibe convergencia exponencial).',
-      'Combinar con el Punto Medio para obtener la Regla de Simpson: S_n = (2M_n + T_n) / 3.',
-    ],
-    underOverBehavior:
-      'Sobreestima en curvas cóncavas hacia arriba (f\'\' > 0); Subestima en curvas cóncavas hacia abajo (f\'\' < 0).',
-    pros: [
-      'Reutiliza evaluaciones de puntos frontera entre intervalos contiguos',
-      'Especialmente robusto para tablas de datos discretos',
-    ],
-    cons: ['Presenta típicamente el doble de error que la regla del punto medio para igual n'],
-  },
-  {
-    id: 'simpson',
-    name: 'Regla de Simpson (1/3)',
-    symbol: 'S_n',
-    order: 'O(1/n⁴)',
-    formula: 'S_n = (Δx / 3) · [f(x_0) + 4f(x_1) + 2f(x_2) + 4f(x_3) + ... + f(x_n)]',
-    samplePoint: 'Arcos parabólicos de segundo grado sobre parejas consecutivas de intervalos',
-    description:
-      'Aproxima pares sucesivos de subintervalos mediante parábolas cuadráticas. Equivale a la media ponderada: (2M_n + T_n) / 3.',
-    whenToUse: [
-      'Cuando se requiere la máxima precisión científica con el menor número de evaluaciones de la función.',
-      'Funciones continuas suaves con derivadas de orden 4 continuas.',
-      'Es exacta (error nulo) para todos los polinomios de grado 3 o menor (cúbicos, cuadráticos y lineales).',
-      'Requiere obligatoriamente que el número de subintervalos n sea par.',
-    ],
-    underOverBehavior:
-      'El error depende de la cuarta derivada f^(4)(x). Es extraordinariamente pequeño en funciones suaves.',
-    pros: [
-      'Convergencia ultrarrápida de cuarto orden O(1/n⁴)',
-      'Solución analítica exacta para polinomios de grado ≤ 3',
-      'Estándar de referencia en cuadratura numérica no adaptativa',
-    ],
-    cons: ['Exige un número par de particiones (n % 2 === 0)', 'Sensible a funciones con esquinas o derivadas discontinuas'],
   },
 ];
 
@@ -154,8 +108,7 @@ export const HelpTab: React.FC = () => {
           </h1>
           <p className="text-sm text-zinc-300 leading-relaxed max-w-2xl">
             Fundamentos teóricos y aplicaciones prácticas de las Sumas de
-            Riemann, métodos de aproximación numérica y cálculo de integrales
-            indefinidas polinómicas.
+            Riemann y métodos de aproximación numérica.
           </p>
         </div>
 
@@ -166,7 +119,6 @@ export const HelpTab: React.FC = () => {
               { id: 'guide', label: 'Guía del Sistema' },
               { id: 'methods', label: 'Métodos de Riemann' },
               { id: 'matrix', label: 'Matriz de Decisión' },
-              { id: 'indefinite', label: 'Integrales Indefinidas' },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -203,46 +155,24 @@ export const HelpTab: React.FC = () => {
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-black/30 border border-white/[0.06] rounded-xl p-5 space-y-3 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-              <h3 className="text-white font-semibold text-sm">
-                Módulo de Sumas de Riemann (Definidas)
-              </h3>
-              <ol className="space-y-2 text-xs text-zinc-300 list-decimal list-inside leading-relaxed">
-                <li>
-                  <strong className="text-white">Ingresar Función f(x):</strong> Escribe la expresión en variable <code className="text-white font-mono bg-white/[0.06] px-1 py-0.5 rounded">x</code> (ej. <code className="text-white font-mono bg-white/[0.06] px-1 py-0.5 rounded">x^2 + 2x</code>).
-                </li>
-                <li>
-                  <strong className="text-white">Fijar Límites [a, b]:</strong> Define el extremo inferior <code className="text-white font-mono bg-white/[0.06] px-1 py-0.5 rounded">a</code> y superior <code className="text-white font-mono bg-white/[0.06] px-1 py-0.5 rounded">b</code>. El ancho es <code className="text-white font-mono bg-white/[0.06] px-1 py-0.5 rounded">b - a</code>.
-                </li>
-                <li>
-                  <strong className="text-white">Subintervalos (n):</strong> Determina en cuántas particiones dividir el intervalo. El paso es <code className="text-white font-mono bg-white/[0.06] px-1 py-0.5 rounded">Δx = (b - a) / n</code>.
-                </li>
-                <li>
-                  <strong className="text-white">Elegir Método:</strong> Selecciona entre Suma Izquierda, Derecha, Punto Medio, Trapezoidal o Regla de Simpson según la precisión deseada.
-                </li>
-              </ol>
-            </div>
-
-            <div className="bg-black/30 border border-white/[0.06] rounded-xl p-5 space-y-3 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-              <h3 className="text-white font-semibold text-sm">
-                Módulo de Integral Indefinida (Polinomios)
-              </h3>
-              <ol className="space-y-2 text-xs text-zinc-300 list-decimal list-inside leading-relaxed">
-                <li>
-                  <strong className="text-white">Ingresar Polinomio:</strong> Escribe tu expresión en notación algebraica estándar, ej. <code className="text-white font-mono bg-white/[0.06] px-1 py-0.5 rounded">4x^3 - 3x^2 + 6x - 7</code>.
-                </li>
-                <li>
-                  <strong className="text-white">Variable de Integración:</strong> Por defecto es <code className="text-white font-mono bg-white/[0.06] px-1 py-0.5 rounded">x</code>, permitiendo también variables como <code className="text-white font-mono bg-white/[0.06] px-1 py-0.5 rounded">t</code> o <code className="text-white font-mono bg-white/[0.06] px-1 py-0.5 rounded">u</code>.
-                </li>
-                <li>
-                  <strong className="text-white">Regla de la Potencia:</strong> Cada término <code className="text-white font-mono bg-white/[0.06] px-1 py-0.5 rounded">a · x^k</code> se integra analíticamente como <code className="text-white font-mono bg-white/[0.06] px-1 py-0.5 rounded">(a / (k + 1)) · x^(k + 1)</code>.
-                </li>
-                <li>
-                  <strong className="text-white">Constante de Integración (+ C):</strong> Incluye formalmente la constante arbitraria <code className="text-white font-mono bg-white/[0.06] px-1 py-0.5 rounded">+ C</code> para la familia completa de antiderivadas.
-                </li>
-              </ol>
-            </div>
+          <div className="bg-black/30 border border-white/[0.06] rounded-xl p-5 space-y-3 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+            <h3 className="text-white font-semibold text-sm">
+              Módulo de Sumas de Riemann (Definidas)
+            </h3>
+            <ol className="space-y-2 text-xs text-zinc-300 list-decimal list-inside leading-relaxed">
+              <li>
+                <strong className="text-white">Ingresar Función f(x):</strong> Escribe la expresión en variable <code className="text-white font-mono bg-white/[0.06] px-1 py-0.5 rounded">x</code> (ej. <code className="text-white font-mono bg-white/[0.06] px-1 py-0.5 rounded">x^2 + 2x</code>).
+              </li>
+              <li>
+                <strong className="text-white">Fijar Límites [a, b]:</strong> Define el extremo inferior <code className="text-white font-mono bg-white/[0.06] px-1 py-0.5 rounded">a</code> y superior <code className="text-white font-mono bg-white/[0.06] px-1 py-0.5 rounded">b</code>. El ancho es <code className="text-white font-mono bg-white/[0.06] px-1 py-0.5 rounded">b - a</code>.
+              </li>
+              <li>
+                <strong className="text-white">Subintervalos (n):</strong> Determina en cuántas particiones dividir el intervalo. El paso es <code className="text-white font-mono bg-white/[0.06] px-1 py-0.5 rounded">Δx = (b - a) / n</code>.
+              </li>
+              <li>
+                <strong className="text-white">Elegir Método:</strong> Selecciona entre Suma Izquierda, Suma Derecha o Punto Medio según las características de la función y la precisión deseada.
+              </li>
+            </ol>
           </div>
         </section>
       )}
@@ -375,109 +305,8 @@ export const HelpTab: React.FC = () => {
                   <td className="py-2.5 px-4 text-white font-sans">Lineales f(x) = mx + b</td>
                   <td className="py-2.5 px-4 text-zinc-200 font-sans text-xs">Curvas continuas de alta precisión</td>
                 </tr>
-                <tr className="hover:bg-white/[0.02]">
-                  <td className="py-2.5 px-4 font-semibold text-white font-sans">Trapezoidal (T_n)</td>
-                  <td className="py-2.5 px-4 text-white">O(1/n²)</td>
-                  <td className="py-2.5 px-4 text-zinc-300 font-sans">Equilibrado</td>
-                  <td className="py-2.5 px-4 text-zinc-300 font-sans">Sobreestima</td>
-                  <td className="py-2.5 px-4 text-white font-sans">Lineales f(x) = mx + b</td>
-                  <td className="py-2.5 px-4 text-zinc-200 font-sans text-xs">Tablas de datos experimentales</td>
-                </tr>
-                <tr className="hover:bg-white/[0.02]">
-                  <td className="py-2.5 px-4 font-semibold text-white font-sans">Simpson (S_n)</td>
-                  <td className="py-2.5 px-4 text-white font-bold">O(1/n⁴)</td>
-                  <td className="py-2.5 px-4 text-zinc-300 font-sans">Neutral</td>
-                  <td className="py-2.5 px-4 text-zinc-300 font-sans">Error O(1/n⁴)</td>
-                  <td className="py-2.5 px-4 text-white font-sans">Polinomios grado ≤ 3</td>
-                  <td className="py-2.5 px-4 text-zinc-200 font-sans text-xs">Máxima precisión científica</td>
-                </tr>
               </tbody>
             </table>
-          </div>
-        </section>
-      )}
-
-      {(activeCategory === 'all' || activeCategory === 'indefinite') && (
-        <section className="bg-zinc-900/60 backdrop-blur-xl border border-white/[0.08] rounded-2xl p-6 sm:p-7 shadow-[0_8px_32px_rgba(0,0,0,0.4),inset_0_1px_0_0_rgba(255,255,255,0.08)] space-y-5">
-          <div className="border-b border-white/[0.06] pb-3">
-            <h2 className="text-white font-semibold text-base tracking-tight">
-              Integrales Indefinidas y Cálculo Polinómico
-            </h2>
-          </div>
-
-          <div className="space-y-4 text-xs sm:text-sm text-zinc-300 leading-relaxed">
-            <p>
-              A diferencia de la <strong className="text-white">integral definida</strong> (que arroja un número representativo del área acumulada en $[a, b]$), la <strong className="text-white">integral indefinida</strong> genera una familia de funciones (la antiderivada o primitiva) cuya derivada coincide con el integrando original.
-            </p>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-              <div className="bg-black/30 p-4 rounded-xl border border-white/[0.06] space-y-2 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-300 block font-sans">
-                  Regla de la Potencia
-                </span>
-                <div className="font-mono text-sm text-white font-bold bg-white/[0.06] px-2.5 py-1.5 rounded-lg border border-white/[0.08]">
-                  ∫ x^k dx = [x^(k+1)] / (k+1) + C
-                </div>
-                <p className="text-xs text-zinc-400">
-                  Válida para todo exponente real con k ≠ -1.
-                </p>
-              </div>
-
-              <div className="bg-black/30 p-4 rounded-xl border border-white/[0.06] space-y-2 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-300 block font-sans">
-                  Regla del Factor Constante
-                </span>
-                <div className="font-mono text-sm text-white font-bold bg-white/[0.06] px-2.5 py-1.5 rounded-lg border border-white/[0.08]">
-                  ∫ c · f(x) dx = c · ∫ f(x) dx
-                </div>
-                <p className="text-xs text-zinc-400">
-                  Los coeficientes constantes salen del operador integral inalterados.
-                </p>
-              </div>
-
-              <div className="bg-black/30 p-4 rounded-xl border border-white/[0.06] space-y-2 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-300 block font-sans">
-                  Regla de Suma y Resta
-                </span>
-                <div className="font-mono text-sm text-white font-bold bg-white/[0.06] px-2.5 py-1.5 rounded-lg border border-white/[0.08]">
-                  ∫ [f(x) ± g(x)] dx = ∫ f dx ± ∫ g dx
-                </div>
-                <p className="text-xs text-zinc-400">
-                  La integración es un operador lineal: cada término se integra independientemente.
-                </p>
-              </div>
-            </div>
-
-            <div className="bg-black/30 border border-white/[0.06] rounded-xl p-5 space-y-3 mt-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-              <span className="text-xs font-semibold text-white uppercase tracking-wider block">
-                Ejemplo Paso a Paso: Integración de 3x² + 2x - 5
-              </span>
-              <div className="font-mono text-xs sm:text-sm text-zinc-200 space-y-2 bg-black/50 p-4 rounded-lg border border-white/[0.06]">
-                <div className="flex items-center gap-2">
-                  <span className="text-zinc-400">Expresión:</span>
-                  <span className="text-white">∫ (3x² + 2x - 5) dx</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-zinc-400">Término 1 (3x²):</span>
-                  <span>3 · (x^(2+1) / (2+1)) = 3 · (x³ / 3) = <strong className="text-white font-bold">x³</strong></span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-zinc-400">Término 2 (2x¹):</span>
-                  <span>2 · (x^(1+1) / (1+1)) = 2 · (x² / 2) = <strong className="text-white font-bold">x²</strong></span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-zinc-400">Término 3 (-5x⁰):</span>
-                  <span>-5 · (x^(0+1) / (0+1)) = <strong className="text-white font-bold">-5x</strong></span>
-                </div>
-                <div className="pt-2 border-t border-white/[0.06] flex items-center gap-2 text-white font-bold">
-                  <span className="text-zinc-400 font-normal">Antiderivada:</span>
-                  <span className="text-white">x³ + x² - 5x + C</span>
-                </div>
-              </div>
-              <p className="text-xs text-zinc-300">
-                <strong className="text-white">¿Por qué la constante (+ C)?</strong> Dado que la derivada de cualquier número constante es cero (d/dx[C] = 0), el proceso de derivación pierde información sobre el desplazamiento vertical de la función. El término &quot;+ C&quot; restituye toda la familia de curvas posibles.
-              </p>
-            </div>
           </div>
         </section>
       )}

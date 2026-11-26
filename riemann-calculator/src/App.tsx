@@ -2,7 +2,6 @@ import { useState } from 'react';
 import type { CalculatorState } from './types/riemann';
 import { Header, type TabType } from './components/Header';
 import { InputPanel } from './components/InputPanel';
-import { IndefiniteTab } from './components/IndefiniteTab';
 import { HelpTab } from './components/HelpTab';
 
 const DEFAULT_STATE: CalculatorState = {
@@ -49,8 +48,6 @@ export default function App() {
               onReset={handleReset}
             />
           )}
-
-          {activeTab === 'indefinite' && <IndefiniteTab />}
 
           {activeTab === 'help' && <HelpTab />}
         </div>

@@ -1,9 +1,7 @@
 export type RiemannMethod =
   | 'left'
   | 'right'
-  | 'midpoint'
-  | 'trapezoid'
-  | 'simpson';
+  | 'midpoint';
 
 export interface MethodConfig {
   id: RiemannMethod;
