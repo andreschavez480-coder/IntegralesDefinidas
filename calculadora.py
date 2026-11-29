@@ -1,5 +1,11 @@
 import math
+import re
 from typing import Callable, Dict, List, Optional
+
+DIFFERENTIAL_REGEX = re.compile(
+    r'(?:\\(?:mathrm|text|operatorname)?\{d\}\s*[a-zA-Z]|\\d[a-zA-Z]\b|(?:^|[^a-zA-Z]|[xX])d\s*[*·•×]?\s*[([{]?\s*([a-zA-Z])\s*[)\]}]?(?![a-zA-Z]))',
+    re.IGNORECASE,
+)
 
 SAFE_MATH_NAMESPACE: Dict[str, object] = {
     "x": 0.0,
@@ -24,9 +30,17 @@ SAFE_MATH_NAMESPACE: Dict[str, object] = {
 
 def construir_funcion(expresion: str) -> Callable[[float], float]:
     """Convierte una cadena matemática en f(x) de forma controlada."""
-    expr_limpia = expresion.strip().replace("^", "**")
+    expr_limpia = expresion.strip()
     if not expr_limpia:
         raise ValueError("La expresión f(x) no puede estar vacía.")
+
+    if DIFFERENTIAL_REGEX.search(expr_limpia):
+        raise ValueError(
+            "Solo debes ingresar la expresión de f(x) sin incluir dx (ni la diferencial), "
+            "ya que el sistema lo agrega automáticamente (ej. x^2 + 5x + 6)."
+        )
+
+    expr_limpia = expr_limpia.replace("^", "**")
 
     def f(x: float) -> float:
         namespace = dict(SAFE_MATH_NAMESPACE)
@@ -254,7 +268,7 @@ def ejecutar_interactivo() -> None:
     print("=== CALCULADORA DE SUMAS DE RIEMANN ===")
     while True:
         try:
-            expresion = input("\nIngresa f(x) (ej. x**2 + 1, sin(x), exp(x), log(x)): ").strip()
+            expresion = input("\nIngresa f(x) (ej. x^2 + 5x + 6, sin(x), exp(x)): ").strip()
             construir_funcion(expresion)  # Valida sintaxis antes de pedir el resto
 
             a = leer_numero("Límite inferior (a): ")

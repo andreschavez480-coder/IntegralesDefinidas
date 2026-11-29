@@ -9,18 +9,16 @@ export interface MethodConfig {
   symbol: string;
   formula: string;
   description: string;
-  tag: string;
 }
 
 export interface CalculatorState {
   functionStr: string;
-  a: number;
-  b: number;
-  n: number;
+  a: string;
+  b: string;
+  n: string;
   method: RiemannMethod;
-  showGrid: boolean;
-  showRectangles: boolean;
-  showCurve: boolean;
+  decimals: number;
+  analyticalValue: string;
 }
 
 export interface IntervalRow {
