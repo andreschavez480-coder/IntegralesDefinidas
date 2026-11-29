@@ -41,6 +41,99 @@ export const InputPanel: React.FC<InputPanelProps> = ({
 
   const isDifferentialPresent = hasDifferential(state.functionStr);
   const [submitAttemptedWithDiff, setSubmitAttemptedWithDiff] = useState(false);
+  type VisualMode = 'complete' | 'integral' | 'sum';
+  const [visualMode, setVisualMode] = useState<VisualMode>('complete');
+
+  // Valores de texto para los límites, particiones y función formateada
+  const aText = state.a.trim() !== '' ? state.a.trim() : 'a';
+  const bText = state.b.trim() !== '' ? state.b.trim() : 'b';
+  const nText = state.n.trim() !== '' ? state.n.trim() : 'n';
+  const rawFunc = state.functionStr.trim();
+  const latexFunc = formatExpressionToLatex(rawFunc) || 'f(x)';
+
+  // Si la función tiene múltiples términos (+, -, espacios), envolver en paréntesis para notación matemática limpia
+  const needsParens =
+    rawFunc.includes('+') ||
+    rawFunc.includes('-') ||
+    rawFunc.includes(' ') ||
+    /[a-zA-Z0-9]\s*[+\-*/]/.test(rawFunc);
+  const integrandLatex = rawFunc ? (needsParens ? `\\left(${latexFunc}\\right)` : latexFunc) : 'f(x)';
+
+  // Formato para el valor numérico de dx
+  const dxFormatted =
+    dxValue !== null
+      ? (Number.isInteger(dxValue)
+          ? dxValue.toString()
+          : parseFloat(dxValue.toFixed(Math.min(state.decimals, 6))).toString())
+      : null;
+
+  // Información del método de Riemann seleccionado
+  const methodSymbol =
+    state.method === 'left' ? 'L' : state.method === 'right' ? 'R' : 'M';
+
+  const methodLabel =
+    state.method === 'left'
+      ? 'Izquierda'
+      : state.method === 'right'
+      ? 'Derecha'
+      : 'Punto Medio';
+
+  const samplePointLatex =
+    state.method === 'left'
+      ? 'x_{i-1}'
+      : state.method === 'right'
+      ? 'x_i'
+      : 'x_i^*';
+
+  // Desglose de subintervalos [x_{i-1}, x_i] calculados en tiempo real
+  const subintervalSamples = React.useMemo(() => {
+    if (!hasValidBounds || !hasValidN || numA === numB) return null;
+    const minVal = Math.min(numA, numB);
+    const maxVal = Math.max(numA, numB);
+    const dx = (maxVal - minVal) / numN;
+    const d = Math.min(state.decimals, 4);
+
+    const fmt = (x: number) => {
+      const s = x.toFixed(d);
+      return parseFloat(s).toString();
+    };
+
+    if (numN <= 4) {
+      const list: string[] = [];
+      for (let i = 0; i < numN; i++) {
+        const left = minVal + i * dx;
+        const right = minVal + (i + 1) * dx;
+        list.push(`[${fmt(left)},\\, ${fmt(right)}]`);
+      }
+      return list.join(',\\; ');
+    } else {
+      const x0 = minVal;
+      const x1 = minVal + dx;
+      const x2 = minVal + 2 * dx;
+      const xLastPrev = maxVal - dx;
+      const xLast = maxVal;
+      return `[${fmt(x0)},\\, ${fmt(x1)}],\\; [${fmt(x1)},\\, ${fmt(x2)}],\\; \\dots,\\; [${fmt(xLastPrev)},\\, ${fmt(xLast)}]`;
+    }
+  }, [hasValidBounds, hasValidN, numA, numB, numN, state.decimals]);
+
+  // Expresiones LaTeX según el modo de visualización
+  const integralLatexOnly = `\\int_{${aText}}^{${bText}} ${integrandLatex}\\,dx`;
+  const sumLatexOnly =
+    dxFormatted !== null
+      ? `${methodSymbol}_{${nText}} = \\sum_{i=1}^{${nText}} f(${samplePointLatex})\\cdot (${dxFormatted})`
+      : `${methodSymbol}_{${nText}} = \\sum_{i=1}^{${nText}} f(${samplePointLatex})\\,\\Delta x`;
+
+  const completeRiemannLatex =
+    dxFormatted !== null
+      ? `\\int_{${aText}}^{${bText}} ${integrandLatex}\\,dx \\approx ${methodSymbol}_{${nText}} = \\sum_{i=1}^{${nText}} f(${samplePointLatex})\\cdot (${dxFormatted})`
+      : `\\int_{${aText}}^{${bText}} ${integrandLatex}\\,dx \\approx ${methodSymbol}_{${nText}} = \\sum_{i=1}^{${nText}} f(${samplePointLatex})\\,\\Delta x`;
+
+  const activeLatex =
+    visualMode === 'integral'
+      ? integralLatexOnly
+      : visualMode === 'sum'
+      ? sumLatexOnly
+      : completeRiemannLatex;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -136,12 +229,12 @@ export const InputPanel: React.FC<InputPanelProps> = ({
           </div>
         )}
 
-        {/* Vista matemática en tiempo real */}
-        <div className="flex items-center justify-between px-3.5 py-2 bg-black/30 border border-white/[0.06] rounded-xl text-xs gap-3">
-          <span className="text-zinc-400 text-[11px] font-medium shrink-0">
-            Vista matemática:
-          </span>
-          <div className="text-white font-medium overflow-x-auto py-0.5 scrollbar-none text-right">
+        {/* Referencia de la función matemática en tiempo real */}
+        <div className="p-3.5 sm:p-4 bg-black/40 border border-white/[0.08] rounded-xl shadow-[inset_0_1px_3px_rgba(0,0,0,0.4)] text-center space-y-1.5 transition-all">
+          <div className="text-zinc-400 text-[11px] font-semibold uppercase tracking-wider">
+            Referencia
+          </div>
+          <div className="text-white font-semibold text-base sm:text-lg overflow-x-auto py-1 px-2 scrollbar-thin scrollbar-thumb-zinc-700/60 scrollbar-track-transparent flex justify-center items-center min-h-[38px]">
             <MathView
               math={`f(x) = ${formatExpressionToLatex(state.functionStr) || '\\dots'}`}
             />
@@ -327,6 +420,109 @@ export const InputPanel: React.FC<InputPanelProps> = ({
             inputClassName="text-xs"
           />
         </div>
+      </div>
+
+      {/* Visualización Completa de la Función de Riemann e Intervalos */}
+      <div className="bg-black/30 border border-white/[0.08] rounded-2xl p-4 sm:p-5 shadow-[inset_0_1px_3px_rgba(0,0,0,0.5)] space-y-4">
+        {/* Encabezado con estado e información de intervalos */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/[0.06] pb-3">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0 animate-pulse" />
+            <div>
+              <h3 className="text-xs font-semibold text-white uppercase tracking-wider">
+                Visualización de la Función de Riemann
+              </h3>
+              <p className="text-[11px] text-zinc-400 mt-0.5">
+                Expresión matemática con intervalos y valores ingresados
+              </p>
+            </div>
+          </div>
+
+          {/* Selector de modo de vista */}
+          <div className="flex items-center gap-1 bg-black/40 p-1 rounded-xl border border-white/[0.06] self-start sm:self-auto">
+            <button
+              type="button"
+              onClick={() => setVisualMode('complete')}
+              className={`px-2.5 py-1 text-[11px] font-medium rounded-lg transition-all cursor-pointer ${
+                visualMode === 'complete'
+                  ? 'bg-white text-black font-semibold shadow-sm'
+                  : 'text-zinc-400 hover:text-white'
+              }`}
+            >
+              Completa
+            </button>
+            <button
+              type="button"
+              onClick={() => setVisualMode('integral')}
+              className={`px-2.5 py-1 text-[11px] font-medium rounded-lg transition-all cursor-pointer ${
+                visualMode === 'integral'
+                  ? 'bg-white text-black font-semibold shadow-sm'
+                  : 'text-zinc-400 hover:text-white'
+              }`}
+            >
+              Integral
+            </button>
+            <button
+              type="button"
+              onClick={() => setVisualMode('sum')}
+              className={`px-2.5 py-1 text-[11px] font-medium rounded-lg transition-all cursor-pointer ${
+                visualMode === 'sum'
+                  ? 'bg-white text-black font-semibold shadow-sm'
+                  : 'text-zinc-400 hover:text-white'
+              }`}
+            >
+              Sumatoria
+            </button>
+          </div>
+        </div>
+
+        {/* Parámetros activos en píldoras */}
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="bg-white/[0.04] border border-white/[0.08] px-2.5 py-1 rounded-lg text-zinc-300">
+            Intervalo general:{' '}
+            <strong className="text-white font-mono">[{aText}, {bText}]</strong>
+          </span>
+          <span className="bg-white/[0.04] border border-white/[0.08] px-2.5 py-1 rounded-lg text-zinc-300">
+            Subintervalos:{' '}
+            <strong className="text-white font-mono">n = {nText}</strong>
+          </span>
+          {dxValue !== null && (
+            <span className="bg-white/[0.04] border border-white/[0.08] px-2.5 py-1 rounded-lg text-zinc-300">
+              Ancho:{' '}
+              <strong className="text-white font-mono">Δx = {dxFormatted}</strong>
+            </span>
+          )}
+          <span className="bg-white/[0.04] border border-white/[0.08] px-2.5 py-1 rounded-lg text-zinc-300">
+            Criterio:{' '}
+            <strong className="text-white">{methodLabel} ({methodSymbol}_{'{'}n{'}'})</strong>
+          </span>
+        </div>
+
+        {/* Contenedor adaptado de la expresión matemática */}
+        <div className="w-full bg-black/50 border border-white/[0.08] rounded-xl p-4 sm:p-5 shadow-[inset_0_2px_4px_rgba(0,0,0,0.5)] overflow-x-auto scrollbar-thin scrollbar-thumb-zinc-700/80 scrollbar-track-transparent">
+          <div className="min-w-full flex items-center justify-center text-center">
+            <div className="text-white font-medium text-base sm:text-lg lg:text-xl py-1">
+              <MathView math={activeLatex} block />
+            </div>
+          </div>
+        </div>
+
+        {/* Desglose visual de subintervalos calculados */}
+        {subintervalSamples && (
+          <div className="bg-black/20 border border-white/[0.05] rounded-xl p-3 sm:p-3.5 space-y-1.5 text-xs">
+            <div className="flex items-center justify-between text-zinc-400 text-[11px]">
+              <span className="font-medium text-zinc-300">
+                Partición de subintervalos <MathView math="[x_{i-1}, x_i]" />:
+              </span>
+              <span className="font-mono text-zinc-400">
+                {numN} partición{numN > 1 ? 'es' : ''}
+              </span>
+            </div>
+            <div className="text-zinc-200 overflow-x-auto py-1 scrollbar-thin scrollbar-thumb-zinc-700/60 scrollbar-track-transparent">
+              <MathView math={subintervalSamples} />
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Acciones */}

@@ -407,7 +407,7 @@ export const HelpTab: React.FC = () => {
               </h3>
               <p>
                 Ingresa la expresión usando la variable <MathView math="x" />. Al escribirla verás debajo la{' '}
-                <strong className="text-white">vista matemática</strong> con exponentes y símbolos reales para confirmar que el sistema la entendió bien. Las funciones trigonométricas se evalúan en{' '}
+                <strong className="text-white">referencia matemática</strong> con exponentes y símbolos reales para confirmar que el sistema la entendió bien. Las funciones trigonométricas se evalúan en{' '}
                 <strong className="text-white">radianes</strong>.
               </p>
               <p className="text-[11px] text-zinc-400 bg-white/[0.03] p-2.5 rounded-lg border border-white/[0.05]">
