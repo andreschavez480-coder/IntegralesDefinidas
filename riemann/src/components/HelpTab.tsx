@@ -450,7 +450,7 @@ export const HelpTab: React.FC = () => {
                 Puedes ingresar límites positivos, negativos o decimales. Si colocas{' '}
                 <MathView math="a > b" />, el sistema aplica automáticamente la propiedad{' '}
                 <MathView math="\int_a^b f(x)\,dx = -\int_b^a f(x)\,dx" />. En{' '}
-                <MathView math="n" /> puedes usar el deslizador o escribir manualmente cualquier entero positivo (por ejemplo{' '}
+                <MathView math="n" /> puedes usar los selectores de incremento, botones de particiones comunes o escribir manualmente cualquier entero positivo (por ejemplo{' '}
                 <MathView math="n = 4" />, <MathView math="50" /> o <MathView math="1000" />).
               </p>
             </div>
