@@ -407,7 +407,7 @@ export const HelpTab: React.FC = () => {
               </h3>
               <p>
                 Ingresa la expresión usando la variable <MathView math="x" />. Al escribirla verás debajo la{' '}
-                <strong className="text-white">vista matemática</strong> con exponentes y símbolos reales para confirmar que el sistema la entendió bien. Las funciones trigonométricas se evalúan en{' '}
+                <strong className="text-white">referencia matemática</strong> con exponentes y símbolos reales para confirmar que el sistema la entendió bien. Las funciones trigonométricas se evalúan en{' '}
                 <strong className="text-white">radianes</strong>.
               </p>
               <p className="text-[11px] text-zinc-400 bg-white/[0.03] p-2.5 rounded-lg border border-white/[0.05]">
@@ -450,7 +450,7 @@ export const HelpTab: React.FC = () => {
                 Puedes ingresar límites positivos, negativos o decimales. Si colocas{' '}
                 <MathView math="a > b" />, el sistema aplica automáticamente la propiedad{' '}
                 <MathView math="\int_a^b f(x)\,dx = -\int_b^a f(x)\,dx" />. En{' '}
-                <MathView math="n" /> puedes usar el deslizador o escribir manualmente cualquier entero positivo (por ejemplo{' '}
+                <MathView math="n" /> puedes usar los selectores de incremento, botones de particiones comunes o escribir manualmente cualquier entero positivo (por ejemplo{' '}
                 <MathView math="n = 4" />, <MathView math="50" /> o <MathView math="1000" />).
               </p>
             </div>

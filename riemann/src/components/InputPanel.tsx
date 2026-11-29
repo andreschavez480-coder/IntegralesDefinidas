@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import type { CalculatorState, RiemannMethod } from '../types/riemann';
 import { MethodSelector } from './MethodSelector';
 import { MathView } from './MathView';
+import { NumberStepperInput } from './NumberStepperInput';
 import { formatExpressionToLatex } from '../utils/mathUtils';
 import { hasDifferential } from '../utils/calculator';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, Maximize2, Minimize2, Eye, X } from 'lucide-react';
 
 interface InputPanelProps {
   state: CalculatorState;
@@ -38,11 +40,152 @@ export const InputPanel: React.FC<InputPanelProps> = ({
       ? Math.abs(numB - numA) / numN
       : null;
 
-  const sliderVal = hasValidN ? numN : 1;
-  const sliderMax = Math.max(200, Math.ceil(sliderVal / 50) * 50);
-
   const isDifferentialPresent = hasDifferential(state.functionStr);
   const [submitAttemptedWithDiff, setSubmitAttemptedWithDiff] = useState(false);
+  type VisualMode = 'complete' | 'integral' | 'sum';
+  const [visualMode, setVisualMode] = useState<VisualMode>('integral');
+  const [isModalMounted, setIsModalMounted] = useState(false);
+  const [isModalVisible, setIsModalVisible] = useState(false);
+  const closeTimeoutRef = useRef<number | null>(null);
+
+  const handleOpenModal = () => {
+    if (closeTimeoutRef.current !== null) {
+      window.clearTimeout(closeTimeoutRef.current);
+      closeTimeoutRef.current = null;
+    }
+    setIsModalMounted(true);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        setIsModalVisible(true);
+      });
+    });
+  };
+
+  const handleCloseModal = () => {
+    setIsModalVisible(false);
+    if (closeTimeoutRef.current !== null) {
+      window.clearTimeout(closeTimeoutRef.current);
+    }
+    closeTimeoutRef.current = window.setTimeout(() => {
+      setIsModalMounted(false);
+      closeTimeoutRef.current = null;
+    }, 240);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (closeTimeoutRef.current !== null) {
+        window.clearTimeout(closeTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isModalMounted) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        handleCloseModal();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = originalOverflow;
+    };
+  }, [isModalMounted]);
+
+  // Valores de texto para los límites, particiones y función formateada
+  const aText = state.a.trim() !== '' ? state.a.trim() : 'a';
+  const bText = state.b.trim() !== '' ? state.b.trim() : 'b';
+  const nText = state.n.trim() !== '' ? state.n.trim() : 'n';
+  const rawFunc = state.functionStr.trim();
+  const latexFunc = formatExpressionToLatex(rawFunc) || 'f(x)';
+
+  // Si la función tiene múltiples términos (+, -, espacios), envolver en paréntesis para notación matemática limpia
+  const needsParens =
+    rawFunc.includes('+') ||
+    rawFunc.includes('-') ||
+    rawFunc.includes(' ') ||
+    /[a-zA-Z0-9]\s*[+\-*/]/.test(rawFunc);
+  const integrandLatex = rawFunc ? (needsParens ? `\\left(${latexFunc}\\right)` : latexFunc) : 'f(x)';
+
+  // Formato para el valor numérico de dx
+  const dxFormatted =
+    dxValue !== null
+      ? (Number.isInteger(dxValue)
+          ? dxValue.toString()
+          : parseFloat(dxValue.toFixed(Math.min(state.decimals, 6))).toString())
+      : null;
+
+  // Información del método de Riemann seleccionado
+  const methodSymbol =
+    state.method === 'left' ? 'L' : state.method === 'right' ? 'R' : 'M';
+
+  const methodLabel =
+    state.method === 'left'
+      ? 'Izquierda'
+      : state.method === 'right'
+      ? 'Derecha'
+      : 'Punto Medio';
+
+  const samplePointLatex =
+    state.method === 'left'
+      ? 'x_{i-1}'
+      : state.method === 'right'
+      ? 'x_i'
+      : 'x_i^*';
+
+  // Desglose de subintervalos [x_{i-1}, x_i] calculados en tiempo real
+  const subintervalSamples = React.useMemo(() => {
+    if (!hasValidBounds || !hasValidN || numA === numB) return null;
+    const minVal = Math.min(numA, numB);
+    const maxVal = Math.max(numA, numB);
+    const dx = (maxVal - minVal) / numN;
+    const d = Math.min(state.decimals, 4);
+
+    const fmt = (x: number) => {
+      const s = x.toFixed(d);
+      return parseFloat(s).toString();
+    };
+
+    if (numN <= 4) {
+      const list: string[] = [];
+      for (let i = 0; i < numN; i++) {
+        const left = minVal + i * dx;
+        const right = minVal + (i + 1) * dx;
+        list.push(`[${fmt(left)},\\, ${fmt(right)}]`);
+      }
+      return list.join(',\\; ');
+    } else {
+      const x0 = minVal;
+      const x1 = minVal + dx;
+      const x2 = minVal + 2 * dx;
+      const xLastPrev = maxVal - dx;
+      const xLast = maxVal;
+      return `[${fmt(x0)},\\, ${fmt(x1)}],\\; [${fmt(x1)},\\, ${fmt(x2)}],\\; \\dots,\\; [${fmt(xLastPrev)},\\, ${fmt(xLast)}]`;
+    }
+  }, [hasValidBounds, hasValidN, numA, numB, numN, state.decimals]);
+
+  // Expresiones LaTeX según el modo de visualización
+  const integralLatexOnly = `\\int_{${aText}}^{${bText}} ${integrandLatex}\\,dx`;
+  const sumLatexOnly =
+    dxFormatted !== null
+      ? `${methodSymbol}_{${nText}} = \\sum_{i=1}^{${nText}} f(${samplePointLatex})\\cdot (${dxFormatted})`
+      : `${methodSymbol}_{${nText}} = \\sum_{i=1}^{${nText}} f(${samplePointLatex})\\,\\Delta x`;
+
+  const completeRiemannLatex =
+    dxFormatted !== null
+      ? `\\int_{${aText}}^{${bText}} ${integrandLatex}\\,dx \\approx ${methodSymbol}_{${nText}} = \\sum_{i=1}^{${nText}} f(${samplePointLatex})\\cdot (${dxFormatted})`
+      : `\\int_{${aText}}^{${bText}} ${integrandLatex}\\,dx \\approx ${methodSymbol}_{${nText}} = \\sum_{i=1}^{${nText}} f(${samplePointLatex})\\,\\Delta x`;
+
+  const activeLatex =
+    visualMode === 'integral'
+      ? integralLatexOnly
+      : visualMode === 'sum'
+      ? sumLatexOnly
+      : completeRiemannLatex;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -138,12 +281,12 @@ export const InputPanel: React.FC<InputPanelProps> = ({
           </div>
         )}
 
-        {/* Vista matemática en tiempo real */}
-        <div className="flex items-center justify-between px-3.5 py-2 bg-black/30 border border-white/[0.06] rounded-xl text-xs gap-3">
-          <span className="text-zinc-400 text-[11px] font-medium shrink-0">
-            Vista matemática:
-          </span>
-          <div className="text-white font-medium overflow-x-auto py-0.5 scrollbar-none text-right">
+        {/* Referencia de la función matemática en tiempo real */}
+        <div className="p-3.5 sm:p-4 bg-black/40 border border-white/[0.08] rounded-xl shadow-[inset_0_1px_3px_rgba(0,0,0,0.4)] text-center space-y-1.5 transition-all">
+          <div className="text-zinc-400 text-[11px] font-semibold uppercase tracking-wider">
+            Referencia
+          </div>
+          <div className="text-white font-semibold text-base sm:text-lg overflow-x-auto py-1 px-2 scrollbar-subtle flex justify-center items-center min-h-[38px]">
             <MathView
               math={`f(x) = ${formatExpressionToLatex(state.functionStr) || '\\dots'}`}
             />
@@ -173,16 +316,14 @@ export const InputPanel: React.FC<InputPanelProps> = ({
             <label htmlFor="limit-a" className="block text-[11px] text-zinc-400">
               Límite inferior (<MathView math="a" className="text-zinc-200" />)
             </label>
-            <input
+            <NumberStepperInput
               id="limit-a"
-              type="number"
-              step="any"
               value={state.a}
-              onChange={(e) =>
-                setState((prev) => ({ ...prev, a: e.target.value }))
-              }
+              onChange={(a) => setState((prev) => ({ ...prev, a }))}
               placeholder="ej. 0"
-              className="w-full px-3.5 py-2 bg-black/40 border border-white/[0.1] rounded-xl text-white font-mono text-sm focus:outline-none focus:border-white/40 focus:ring-2 focus:ring-white/10 shadow-[inset_0_2px_4px_rgba(0,0,0,0.5)] transition-all placeholder:text-zinc-600"
+              step={1}
+              fastStep={5}
+              ariaLabel="Límite inferior a"
             />
           </div>
 
@@ -190,16 +331,14 @@ export const InputPanel: React.FC<InputPanelProps> = ({
             <label htmlFor="limit-b" className="block text-[11px] text-zinc-400">
               Límite superior (<MathView math="b" className="text-zinc-200" />)
             </label>
-            <input
+            <NumberStepperInput
               id="limit-b"
-              type="number"
-              step="any"
               value={state.b}
-              onChange={(e) =>
-                setState((prev) => ({ ...prev, b: e.target.value }))
-              }
+              onChange={(b) => setState((prev) => ({ ...prev, b }))}
               placeholder="ej. 4"
-              className="w-full px-3.5 py-2 bg-black/40 border border-white/[0.1] rounded-xl text-white font-mono text-sm focus:outline-none focus:border-white/40 focus:ring-2 focus:ring-white/10 shadow-[inset_0_2px_4px_rgba(0,0,0,0.5)] transition-all placeholder:text-zinc-600"
+              step={1}
+              fastStep={5}
+              ariaLabel="Límite superior b"
             />
           </div>
         </div>
@@ -212,8 +351,8 @@ export const InputPanel: React.FC<InputPanelProps> = ({
       </div>
 
       {/* Número de subintervalos o particiones (n) */}
-      <div className="space-y-2.5 bg-black/20 p-4 rounded-xl border border-white/[0.05]">
-        <div className="flex items-center justify-between gap-3">
+      <div className="space-y-3 bg-black/20 p-4 sm:p-5 rounded-xl border border-white/[0.05]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <label
               htmlFor="subintervalos-input"
@@ -223,43 +362,50 @@ export const InputPanel: React.FC<InputPanelProps> = ({
               <MathView math="(n \ge 1)" className="text-white font-semibold" />
             </label>
             <span className="text-[11px] text-zinc-400">
-              Escribe cualquier entero positivo o usa el deslizador
+              Escribe cualquier entero positivo o ajusta con los selectores
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <span className="text-xs text-zinc-400">
+          <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+            <span className="text-xs text-zinc-400 font-mono">
               <MathView math="n =" />
             </span>
-            <input
+            <NumberStepperInput
               id="subintervalos-input"
-              type="number"
-              min="1"
-              step="1"
-              inputMode="numeric"
               value={state.n}
-              onChange={(e) =>
-                setState((prev) => ({ ...prev, n: e.target.value }))
-              }
+              onChange={(n) => setState((prev) => ({ ...prev, n }))}
               placeholder="10"
-              className="w-24 px-3 py-1 bg-black/60 border border-white/[0.15] rounded-xl text-white font-mono text-right text-sm font-semibold focus:outline-none focus:border-white/50 focus:ring-1 focus:ring-white/20 shadow-[inset_0_2px_4px_rgba(0,0,0,0.5)] transition-all"
+              min={1}
+              step={1}
+              fastStep={10}
+              integerOnly
+              className="w-28 sm:w-32"
+              inputClassName="text-right font-semibold"
+              ariaLabel="Subintervalos n"
             />
           </div>
         </div>
 
-        <input
-          type="range"
-          min="1"
-          max={sliderMax}
-          value={sliderVal}
-          onChange={(e) =>
-            setState((prev) => ({ ...prev, n: e.target.value }))
-          }
-          aria-label="Deslizador de subintervalos"
-          className="w-full accent-white h-2 bg-zinc-800 rounded-lg cursor-pointer"
-        />
+        {/* Particiones rápidas sugeridas */}
+        <div className="flex flex-wrap items-center gap-1.5 pt-1">
+          <span className="text-[11px] text-zinc-400 mr-1">Particiones comunes:</span>
+          {[4, 10, 20, 50, 100, 500].map((presetN) => (
+            <button
+              key={presetN}
+              type="button"
+              onClick={() => setState((prev) => ({ ...prev, n: String(presetN) }))}
+              className={`px-2.5 py-0.5 text-xs font-mono rounded-lg transition-all border cursor-pointer ${
+                state.n === String(presetN)
+                  ? 'bg-white/20 text-white border-white/40 shadow-sm font-semibold'
+                  : 'bg-white/[0.03] text-zinc-400 border-white/[0.06] hover:bg-white/[0.08] hover:text-zinc-200'
+              }`}
+            >
+              {presetN}
+            </button>
+          ))}
+        </div>
 
-        <div className="flex items-center justify-between text-[11px] text-zinc-400 pt-0.5">
+        <div className="flex items-center justify-between text-[11px] text-zinc-400 pt-1 border-t border-white/[0.04]">
           <span>
             Ancho constante:{' '}
             {dxValue !== null ? (
@@ -271,7 +417,7 @@ export const InputPanel: React.FC<InputPanelProps> = ({
               <MathView math="\Delta x = \frac{b - a}{n}" className="text-zinc-300" />
             )}
           </span>
-          <span className="font-mono text-zinc-500">
+          <span className="font-mono text-zinc-400">
             {hasValidN ? `n = ${numN}` : 'n inválido'}
           </span>
         </div>
@@ -313,19 +459,214 @@ export const InputPanel: React.FC<InputPanelProps> = ({
             Valor analítico de referencia{' '}
             <span className="text-zinc-500 font-normal">(opcional, para <MathView math="Er\%" />)</span>
           </label>
-          <input
+          <NumberStepperInput
             id="analytical-input"
-            type="number"
-            step="any"
-            placeholder="ej. 37.333333"
             value={state.analyticalValue}
-            onChange={(e) =>
-              setState((prev) => ({ ...prev, analyticalValue: e.target.value }))
+            onChange={(analyticalValue) =>
+              setState((prev) => ({ ...prev, analyticalValue }))
             }
-            className="w-full px-3.5 py-2 bg-black/40 border border-white/[0.1] rounded-xl text-white font-mono text-xs focus:outline-none focus:border-white/40 focus:ring-1 focus:ring-white/20 shadow-[inset_0_2px_4px_rgba(0,0,0,0.5)] placeholder:text-zinc-600 transition-all"
+            placeholder="ej. 37.333333"
+            step={1}
+            fastStep={5}
+            ariaLabel="Valor analítico de referencia"
+            inputClassName="text-xs"
           />
         </div>
       </div>
+
+      {/* Acceso compacto y opcional a la Visualización de Riemann */}
+      <button
+        type="button"
+        onClick={handleOpenModal}
+        className="w-full group flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-black/30 hover:bg-black/45 border border-white/[0.07] hover:border-white/[0.16] transition-all duration-200 cursor-pointer text-left shadow-inner active:scale-[0.995]"
+        title="Abrir visualización de la función de Riemann e intervalos"
+        aria-label="Abrir visualización de la función de Riemann e intervalos"
+      >
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="w-7 h-7 rounded-lg bg-white/[0.05] group-hover:bg-white/[0.1] border border-white/[0.08] flex items-center justify-center text-emerald-400 shrink-0 transition-colors">
+            <Eye className="w-3.5 h-3.5" />
+          </span>
+          <div className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <span className="text-xs font-medium text-zinc-200 group-hover:text-white transition-colors truncate">
+              Visualización de la función e intervalos
+            </span>
+            <span className="text-[10px] font-mono text-zinc-400 bg-white/[0.04] px-1.5 py-0.5 rounded border border-white/[0.06] shrink-0">
+              [{aText}, {bText}] · n={nText}
+            </span>
+          </div>
+        </div>
+
+        <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/[0.06] group-hover:bg-white/[0.13] text-[11px] font-medium text-zinc-300 group-hover:text-white border border-white/[0.08] transition-all shrink-0">
+          <span className="hidden sm:inline">Expandir</span>
+          <Maximize2 className="w-3.5 h-3.5 transition-transform duration-200 group-hover:scale-110" />
+        </span>
+      </button>
+
+      {/* Modal flotante montado en document.body mediante Portal para evitar clipping */}
+      {isModalMounted &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="modal-riemann-title"
+            className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6"
+          >
+            {/* Backdrop con transición fluida */}
+            <div
+              onClick={handleCloseModal}
+              className={`fixed inset-0 bg-black/75 backdrop-blur-md transition-opacity duration-250 ease-out ${
+                isModalVisible ? 'opacity-100' : 'opacity-0'
+              }`}
+            />
+
+            {/* Tarjeta del Modal centrada en el viewport */}
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`relative z-10 w-full max-w-2xl bg-[#121215]/95 backdrop-blur-2xl border border-white/[0.12] rounded-2xl shadow-[0_24px_80px_rgba(0,0,0,0.85),inset_0_1px_0_0_rgba(255,255,255,0.1)] p-5 sm:p-6 space-y-4 max-h-[88vh] overflow-y-auto scrollbar-subtle transition-all duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                isModalVisible
+                  ? 'opacity-100 scale-100 translate-y-0'
+                  : 'opacity-0 scale-95 translate-y-3'
+              }`}
+            >
+              {/* Encabezado del Modal */}
+              <div className="flex items-start justify-between gap-3 border-b border-white/[0.08] pb-3.5">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0 shadow-[0_0_8px_rgba(52,211,153,0.6)]" />
+                  <div className="min-w-0">
+                    <h3
+                      id="modal-riemann-title"
+                      className="text-sm sm:text-base font-semibold text-white tracking-tight"
+                    >
+                      Visualización de la Función de Riemann
+                    </h3>
+                    <p className="text-[11px] text-zinc-400 mt-0.5">
+                      Expresión matemática en tiempo real con tus valores e intervalos
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleCloseModal}
+                  className="p-1.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.12] text-zinc-400 hover:text-white border border-white/[0.08] transition-all cursor-pointer shrink-0 active:scale-95"
+                  title="Cerrar visualización (Esc)"
+                  aria-label="Cerrar visualización de Riemann"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Selector de vista (Integral por defecto, Completa, Sumatoria) */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div className="inline-flex items-center gap-1 bg-black/50 p-1 rounded-xl border border-white/[0.08] self-start">
+                  <button
+                    type="button"
+                    onClick={() => setVisualMode('integral')}
+                    className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all cursor-pointer ${
+                      visualMode === 'integral'
+                        ? 'bg-white text-black font-semibold shadow-sm'
+                        : 'text-zinc-400 hover:text-white'
+                    }`}
+                  >
+                    Integral
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setVisualMode('complete')}
+                    className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all cursor-pointer ${
+                      visualMode === 'complete'
+                        ? 'bg-white text-black font-semibold shadow-sm'
+                        : 'text-zinc-400 hover:text-white'
+                    }`}
+                  >
+                    Completa
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setVisualMode('sum')}
+                    className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all cursor-pointer ${
+                      visualMode === 'sum'
+                        ? 'bg-white text-black font-semibold shadow-sm'
+                        : 'text-zinc-400 hover:text-white'
+                    }`}
+                  >
+                    Sumatoria
+                  </button>
+                </div>
+
+                <span className="text-[11px] text-zinc-400">
+                  Criterio:{' '}
+                  <strong className="text-zinc-200 font-medium">
+                    {methodLabel} (<MathView math={`${methodSymbol}_n`} className="text-white" />)
+                  </strong>
+                </span>
+              </div>
+
+              {/* Contenedor adaptado de la expresión matemática */}
+              <div className="w-full bg-black/60 border border-white/[0.08] rounded-xl px-4 py-5 sm:px-6 sm:py-6 shadow-[inset_0_2px_6px_rgba(0,0,0,0.65)] overflow-x-auto scrollbar-subtle">
+                <div
+                  key={visualMode}
+                  className="min-w-max mx-auto flex items-center justify-center text-center animate-view-transition"
+                >
+                  <div className="text-white font-medium text-base sm:text-lg lg:text-xl py-1">
+                    <MathView math={activeLatex} block />
+                  </div>
+                </div>
+              </div>
+
+              {/* Parámetros activos en píldoras */}
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="bg-white/[0.04] border border-white/[0.08] px-2.5 py-1 rounded-lg text-zinc-300">
+                  Intervalo:{' '}
+                  <strong className="text-white font-mono">[{aText}, {bText}]</strong>
+                </span>
+                <span className="bg-white/[0.04] border border-white/[0.08] px-2.5 py-1 rounded-lg text-zinc-300">
+                  Particiones:{' '}
+                  <strong className="text-white font-mono">n = {nText}</strong>
+                </span>
+                {dxValue !== null && (
+                  <span className="bg-white/[0.04] border border-white/[0.08] px-2.5 py-1 rounded-lg text-zinc-300">
+                    Ancho:{' '}
+                    <MathView math={`\\Delta x = ${dxFormatted}`} className="text-white font-medium" />
+                  </span>
+                )}
+              </div>
+
+              {/* Desglose visual de subintervalos calculados */}
+              {subintervalSamples && (
+                <div className="bg-black/35 border border-white/[0.06] rounded-xl p-3 sm:p-3.5 space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between text-zinc-400 text-[11px]">
+                    <span className="font-medium text-zinc-300">
+                      Partición de subintervalos <MathView math="[x_{i-1}, x_i]" />:
+                    </span>
+                    <span className="font-mono text-zinc-400">
+                      {numN} partición{numN > 1 ? 'es' : ''}
+                    </span>
+                  </div>
+                  <div className="text-zinc-200 overflow-x-auto py-1 scrollbar-subtle">
+                    <MathView math={subintervalSamples} />
+                  </div>
+                </div>
+              )}
+
+              {/* Pie del modal */}
+              <div className="pt-2 flex items-center justify-between border-t border-white/[0.06] text-xs text-zinc-400">
+                <span className="text-[11px] hidden sm:inline">
+                  Pulsa <kbd className="px-1.5 py-0.5 rounded bg-white/[0.06] border border-white/[0.08] font-mono text-[10px] text-zinc-300">Esc</kbd> o haz clic fuera para cerrar
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCloseModal}
+                  className="ml-auto flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-zinc-200 hover:text-white border border-white/[0.1] font-medium text-xs transition-all cursor-pointer shadow-sm active:scale-95"
+                >
+                  <Minimize2 className="w-3.5 h-3.5" />
+                  <span>Minimizar</span>
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
 
       {/* Acciones */}
       <div className="pt-2 flex items-center gap-3">

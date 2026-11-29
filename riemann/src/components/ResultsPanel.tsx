@@ -3,7 +3,7 @@ import type { CalculationResult } from '../utils/calculator';
 import { MathView } from './MathView';
 import { formatExpressionToLatex } from '../utils/mathUtils';
 
-interface ResultsPanelProps {
+interface ResultsPanelProps { 
   result: CalculationResult | null;
   error?: string | null;
 }
