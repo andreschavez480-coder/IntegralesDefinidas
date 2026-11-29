@@ -1,30 +1,59 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import type { CalculatorState } from './types/riemann';
 import { Header, type TabType } from './components/Header';
 import { InputPanel } from './components/InputPanel';
+import { ResultsPanel } from './components/ResultsPanel';
 import { HelpTab } from './components/HelpTab';
+import { computeRiemannSum, type CalculationResult } from './utils/calculator';
 
 const DEFAULT_STATE: CalculatorState = {
   functionStr: 'x^2 + 2x',
-  a: 0,
-  b: 4,
-  n: 10,
+  a: '0',
+  b: '4',
+  n: '10',
   method: 'left',
-  showGrid: true,
-  showRectangles: true,
-  showCurve: true,
+  decimals: 6,
+  analyticalValue: '',
 };
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<TabType>('riemann');
   const [state, setState] = useState<CalculatorState>(DEFAULT_STATE);
+  const [result, setResult] = useState<CalculationResult | null>(null);
+  const [calcError, setCalcError] = useState<string | null>(null);
+
+  const calculate = (currentState: CalculatorState) => {
+    try {
+      setCalcError(null);
+      const res = computeRiemannSum(
+        currentState.functionStr,
+        currentState.a,
+        currentState.b,
+        currentState.n,
+        currentState.method,
+        currentState.decimals,
+        currentState.analyticalValue
+      );
+      setResult(res);
+    } catch (err: unknown) {
+      setResult(null);
+      setCalcError(
+        (err as Error).message || 'Error desconocido al calcular la suma.'
+      );
+    }
+  };
+
+  useEffect(() => {
+    calculate(DEFAULT_STATE);
+  }, []);
 
   const handleCalculate = () => {
-    console.log('Calculando suma de Riemann:', state);
+    calculate(state);
   };
 
   const handleReset = () => {
     setState(DEFAULT_STATE);
+    calculate(DEFAULT_STATE);
   };
 
   return (
@@ -37,16 +66,19 @@ export default function App() {
         <div
           key={activeTab}
           className={`w-full animate-view-transition ${
-            activeTab === 'help' ? 'max-w-4xl' : 'max-w-xl'
+            activeTab === 'help' ? 'max-w-4xl' : 'max-w-2xl'
           } mx-auto`}
         >
           {activeTab === 'riemann' && (
-            <InputPanel
-              state={state}
-              setState={setState}
-              onCalculate={handleCalculate}
-              onReset={handleReset}
-            />
+            <div className="space-y-6">
+              <InputPanel
+                state={state}
+                setState={setState}
+                onCalculate={handleCalculate}
+                onReset={handleReset}
+              />
+              <ResultsPanel result={result} error={calcError} />
+            </div>
           )}
 
           {activeTab === 'help' && <HelpTab />}

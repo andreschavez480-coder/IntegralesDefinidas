@@ -1,251 +1,323 @@
 import React, { useState } from 'react';
+import { MathView } from './MathView';
 
-type SectionCategory = 'all' | 'guide' | 'methods' | 'matrix';
+type HelpSection = 'all' | 'tutorial' | 'methods' | 'system';
 
-interface MethodDetail {
+interface MethodGuide {
   id: string;
   name: string;
   symbol: string;
   order: string;
-  formula: string;
   samplePoint: string;
-  description: string;
-  whenToUse: string[];
-  underOverBehavior: string;
-  pros: string[];
-  cons: string[];
+  formula: string;
+  summary: React.ReactNode;
+  behavior: React.ReactNode;
+  whenToUse: React.ReactNode[];
 }
 
-const METHODS_DATA: MethodDetail[] = [
+const METHODS_GUIDE: MethodGuide[] = [
   {
     id: 'left',
-    name: 'Suma de Riemann Izquierda',
+    name: 'Suma por la Izquierda',
     symbol: 'L_n',
-    order: 'O(1/n)',
-    formula: 'L_n = Δx · ∑_{i=1}^n f(x_{i-1})',
-    samplePoint: 'x_i^* = a + (i - 1)Δx',
-    description:
-      'Construye rectángulos de aproximación evaluando la función en el extremo izquierdo de cada subintervalo.',
+    order: '\\mathcal{O}(1/n)',
+    samplePoint: 'x_i^* = a + (i - 1)\\Delta x',
+    formula: 'L_n = \\sum_{i=1}^{n} f(x_{i-1})\\Delta x',
+    summary: (
+      <>
+        Toma la altura de cada rectángulo usando el extremo izquierdo del subintervalo{' '}
+        <MathView math="[x_{i-1}, x_i]" />. El primer punto siempre empieza en{' '}
+        <MathView math="x_1^* = a" /> y el último termina antes de llegar a{' '}
+        <MathView math="b" />.
+      </>
+    ),
+    behavior: (
+      <>
+        En funciones crecientes (<MathView math="f'(x) > 0" />) da una aproximación por{' '}
+        <strong className="text-white">defecto</strong> (subestima el área real). En funciones decrecientes (
+        <MathView math="f'(x) < 0" />) da una aproximación por{' '}
+        <strong className="text-white">exceso</strong> (sobreestima).
+      </>
+    ),
     whenToUse: [
-      'Establecer cotas inferiores rigurosas en funciones monótonas crecientes.',
-      'Establecer cotas superiores en funciones monótonas decrecientes.',
-      'Procesar datos muestreados en tiempo real donde las mediciones solo se registran al inicio de cada intervalo (telemetría, velocidad inicial).',
-      'Base pedagógica fundamental para comprender el concepto de aproximación de área.',
+      <>Cuando quieres encontrar una cota inferior en funciones que siempre crecen.</>,
+      <>Cuando los datos solo se miden al inicio de cada intervalo de tiempo.</>,
+      <>
+        Junto con la suma derecha (<MathView math="R_n" />) para encerrar el valor exacto dentro de un rango seguro.
+      </>,
+      <>Como primer método para aprender a armar tablas de Riemann a mano.</>,
     ],
-    underOverBehavior:
-      'Subestima funciones crecientes (f\' > 0); Sobreestima funciones decrecientes (f\' < 0).',
-    pros: ['Cálculo simple y directo', 'No requiere evaluaciones intermedias'],
-    cons: ['Convergencia lineal lenta O(1/n)', 'Requiere particiones n muy grandes para alta precisión'],
   },
   {
     id: 'right',
-    name: 'Suma de Riemann Derecha',
+    name: 'Suma por la Derecha',
     symbol: 'R_n',
-    order: 'O(1/n)',
-    formula: 'R_n = Δx · ∑_{i=1}^n f(x_i)',
-    samplePoint: 'x_i^* = a + i · Δx',
-    description:
-      'Construye rectángulos de aproximación evaluando la función en el extremo derecho de cada subintervalo.',
+    order: '\\mathcal{O}(1/n)',
+    samplePoint: 'x_i^* = a + i\\Delta x',
+    formula: 'R_n = \\sum_{i=1}^{n} f(x_i)\\Delta x',
+    summary: (
+      <>
+        Toma la altura de cada rectángulo en el extremo derecho del subintervalo{' '}
+        <MathView math="[x_{i-1}, x_i]" />. El primer punto se evalúa en{' '}
+        <MathView math="x_1^* = a + \Delta x" /> y el último coincide exactamente con{' '}
+        <MathView math="x_n^* = b" />.
+      </>
+    ),
+    behavior: (
+      <>
+        En funciones crecientes (<MathView math="f'(x) > 0" />) da una aproximación por{' '}
+        <strong className="text-white">exceso</strong> (sobreestima). En funciones decrecientes (
+        <MathView math="f'(x) < 0" />) da una aproximación por{' '}
+        <strong className="text-white">defecto</strong> (subestima).
+      </>
+    ),
     whenToUse: [
-      'Establecer cotas superiores en funciones monótonas crecientes.',
-      'Establecer cotas inferiores en funciones monótonas decrecientes.',
-      'Combinar con la Suma Izquierda [L_n, R_n] para acotar el valor exacto de la integral con garantías matemáticas.',
-      'Registros de datos acumulados al cierre de cada intervalo (precios de cierre, consumos acumulados).',
+      <>Cuando necesitas una cota superior para funciones crecientes.</>,
+      <>Cuando los registros se toman al cierre de cada período o intervalo.</>,
+      <>
+        Para contrastar con <MathView math="L_n" /> y medir qué tan cerrada está la aproximación.
+      </>,
+      <>En ejercicios de clase donde se pide comparar aproximaciones por exceso y por defecto.</>,
     ],
-    underOverBehavior:
-      'Sobreestima funciones crecientes (f\' > 0); Subestima funciones decrecientes (f\' < 0).',
-    pros: ['Complemento directo de L_n para encerrar el error en un intervalo cerrado', 'Fácil implementación'],
-    cons: ['Convergencia lenta O(1/n)', 'Sensible a pendientes pronunciadas cerca de los extremos'],
   },
   {
     id: 'midpoint',
-    name: 'Regla del Punto Medio',
+    name: 'Suma por Punto Medio',
     symbol: 'M_n',
-    order: 'O(1/n²)',
-    formula: 'M_n = Δx · ∑_{i=1}^n f((x_{i-1} + x_i) / 2)',
-    samplePoint: 'x_i^* = a + (i - 0.5)Δx',
-    description:
-      'Evalúa la función en el centro geométrico exacto de cada partición. Equivale a trapecios formados por la recta tangente en el punto medio.',
+    order: '\\mathcal{O}(1/n^2)',
+    samplePoint: 'x_i^* = a + \\left(i - \\frac{1}{2}\\right)\\Delta x',
+    formula: 'M_n = \\sum_{i=1}^{n} f\\!\\left(\\frac{x_{i-1} + x_i}{2}\\right)\\Delta x',
+    summary: (
+      <>
+        Evalúa la función exactamente en el centro de cada subintervalo{' '}
+        <MathView math="[x_{i-1}, x_i]" />. Así, una parte del rectángulo queda ligeramente por encima de la curva y otra por debajo, compensando gran parte del error.
+      </>
+    ),
+    behavior: (
+      <>
+        Es mucho más equilibrada: en curvas cóncavas hacia arriba (
+        <MathView math="f''(x) > 0" />) subestima ligeramente y en cóncavas hacia abajo (
+        <MathView math="f''(x) < 0" />) sobreestima ligeramente. En rectas (
+        <MathView math="f(x) = mx + c" />) da el resultado exacto.
+      </>
+    ),
     whenToUse: [
-      'Cuando se requiere una precisión significativamente mayor que las sumas izquierda o derecha sin disparar el valor de n.',
-      'Curvas suaves donde los triángulos de error por encima y por debajo de la curva se cancelan naturalmente.',
-      'Integración numérica de propósito general cuando se busca simplicidad y alta exactitud.',
-      'Excelente compromiso entre sencillez y alta precisión evaluando un punto representativo por intervalo.',
+      <>
+        Cuando buscas mayor precisión sin tener que usar un valor enorme de{' '}
+        <MathView math="n" />.
+      </>,
+      <>En funciones continuas y suaves donde el error se compensa de forma natural.</>,
+      <>Como referencia intermedia entre la suma izquierda y la suma derecha.</>,
+      <>Cuando haces ejercicios a mano con pocos subintervalos y quieres acercarte rápido al valor exacto.</>,
     ],
-    underOverBehavior:
-      'Subestima en curvas cóncavas hacia arriba (f\'\' > 0); Sobreestima en curvas cóncavas hacia abajo (f\'\' < 0).',
-    pros: [
-      'Convergencia cuadrática O(1/n²)',
-      'La cancelación geométrica natural de errores por encima y por debajo de la curva ofrece gran exactitud',
-    ],
-    cons: ['Requiere evaluar la función en puntos medios fraccionarios'],
   },
 ];
 
 export const HelpTab: React.FC = () => {
-  const [activeCategory, setActiveCategory] = useState<SectionCategory>('all');
-  const [searchQuery, setSearchQuery] = useState('');
-
-  const filteredMethods = METHODS_DATA.filter((m) =>
-    searchQuery === ''
-      ? true
-      : m.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        m.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        m.whenToUse.some((item) =>
-          item.toLowerCase().includes(searchQuery.toLowerCase())
-        )
-  );
+  const [activeSection, setActiveSection] = useState<HelpSection>('all');
 
   return (
     <div className="space-y-6 max-w-4xl w-full mx-auto pb-12">
-      <div className="bg-zinc-900/60 backdrop-blur-xl border border-white/[0.08] rounded-2xl p-6 sm:p-7 shadow-[0_8px_32px_rgba(0,0,0,0.4),inset_0_1px_0_0_rgba(255,255,255,0.08)] space-y-5">
-        <div className="space-y-2">
+      {/* Encabezado de Ayuda */}
+      <div className="bg-zinc-900/60 backdrop-blur-xl border border-white/[0.08] rounded-2xl p-6 sm:p-7 shadow-[0_8px_32px_rgba(0,0,0,0.4),inset_0_1px_0_0_rgba(255,255,255,0.08)] space-y-4">
+        <div className="space-y-1.5">
           <span className="inline-block text-xs font-mono uppercase tracking-wider text-zinc-300 bg-white/[0.04] px-2.5 py-1 rounded-lg border border-white/[0.08]">
-            Base de Conocimiento
+            Guía de Ayuda
           </span>
           <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
-            Guía de Cálculo e Integración Numérica
+            ¿Cómo funcionan las Sumas de Riemann?
           </h1>
-          <p className="text-sm text-zinc-300 leading-relaxed max-w-2xl">
-            Fundamentos teóricos y aplicaciones prácticas de las Sumas de
-            Riemann y métodos de aproximación numérica.
+          <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed max-w-2xl">
+            Tutorial práctico para principiantes: aprende qué son, cómo calcularlas paso a paso, cuándo conviene usar cada variante y cómo aprovechar este módulo para comprobar tus ejercicios.
           </p>
         </div>
 
-        <div className="pt-4 border-t border-white/[0.06] flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
-          <div className="flex flex-wrap gap-2 text-xs">
-            {[
-              { id: 'all', label: 'Todos los Temas' },
-              { id: 'guide', label: 'Guía del Sistema' },
-              { id: 'methods', label: 'Métodos de Riemann' },
-              { id: 'matrix', label: 'Matriz de Decisión' },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveCategory(tab.id as SectionCategory)}
-                className={`px-3.5 py-1.5 rounded-lg font-medium transition-all cursor-pointer ${
-                  activeCategory === tab.id
-                    ? 'bg-white text-black font-semibold shadow-[0_0_15px_rgba(255,255,255,0.15)]'
-                    : 'bg-white/[0.04] text-zinc-400 hover:text-white hover:bg-white/[0.08] border border-white/[0.06]'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="w-full sm:w-56 shrink-0">
-            <input
-              type="text"
-              placeholder="Buscar temas o fórmulas..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full px-3 py-1.5 bg-black/40 border border-white/[0.1] rounded-xl text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-white/40 focus:ring-1 focus:ring-white/20 shadow-[inset_0_2px_4px_rgba(0,0,0,0.5)] transition-all"
-            />
-          </div>
+        {/* Filtros de sección */}
+        <div className="pt-3 border-t border-white/[0.06] flex flex-wrap gap-2 text-xs">
+          {[
+            { id: 'all', label: 'Guía completa' },
+            { id: 'tutorial', label: 'Tutorial paso a paso' },
+            { id: 'methods', label: 'Los 3 métodos' },
+            { id: 'system', label: 'Cómo usar el sistema' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveSection(tab.id as HelpSection)}
+              className={`px-3.5 py-1.5 rounded-lg font-medium transition-all cursor-pointer ${
+                activeSection === tab.id
+                  ? 'bg-white text-black font-semibold shadow-[0_0_15px_rgba(255,255,255,0.15)]'
+                  : 'bg-white/[0.04] text-zinc-400 hover:text-white hover:bg-white/[0.08] border border-white/[0.06]'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
       </div>
 
-      {(activeCategory === 'all' || activeCategory === 'guide') && (
+      {/* Sección 1: ¿Qué son y cómo se hacen paso a paso? */}
+      {(activeSection === 'all' || activeSection === 'tutorial') && (
         <section className="bg-zinc-900/60 backdrop-blur-xl border border-white/[0.08] rounded-2xl p-6 sm:p-7 shadow-[0_8px_32px_rgba(0,0,0,0.4),inset_0_1px_0_0_rgba(255,255,255,0.08)] space-y-5">
           <div className="border-b border-white/[0.06] pb-3">
             <h2 className="text-white font-semibold text-base tracking-tight">
-              Cómo Utilizar Este Sistema
+              ¿Qué es una Suma de Riemann y cómo se hace?
             </h2>
           </div>
 
-          <div className="bg-black/30 border border-white/[0.06] rounded-xl p-5 space-y-3 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-            <h3 className="text-white font-semibold text-sm">
-              Módulo de Sumas de Riemann (Definidas)
+          <p className="text-xs sm:text-[13px] text-zinc-300 leading-relaxed">
+            Una <strong className="text-white">Suma de Riemann</strong> es una forma sencilla de aproximar el valor de una integral definida{' '}
+            <MathView math="\int_a^b f(x)\,dx" /> (es decir, el área neta bajo una curva entre{' '}
+            <MathView math="a" /> y <MathView math="b" />). La idea es dividir el intervalo{' '}
+            <MathView math="[a, b]" /> en <MathView math="n" /> franjas iguales (rectángulos), calcular el área de cada una multiplicando su base{' '}
+            <MathView math="\Delta x" /> por su altura <MathView math="f(x_i^*)" />, y sumar todas las áreas al final.
+          </p>
+
+          <div className="bg-black/50 border border-white/[0.1] rounded-xl p-4 text-center overflow-x-auto scrollbar-none text-white">
+            <MathView
+              math="\int_a^b f(x)\,dx \approx \sum_{i=1}^{n} f(x_i^*)\Delta x \qquad \text{donde} \qquad \Delta x = \frac{b - a}{n}"
+              block
+            />
+          </div>
+
+          {/* Tutorial paso a paso */}
+          <div className="space-y-3">
+            <h3 className="text-xs font-semibold text-white uppercase tracking-wider">
+              Los 5 pasos para resolverla a mano
             </h3>
-            <ol className="space-y-2 text-xs text-zinc-300 list-decimal list-inside leading-relaxed">
-              <li>
-                <strong className="text-white">Ingresar Función f(x):</strong> Escribe la expresión en variable <code className="text-white font-mono bg-white/[0.06] px-1 py-0.5 rounded">x</code> (ej. <code className="text-white font-mono bg-white/[0.06] px-1 py-0.5 rounded">x^2 + 2x</code>).
+            <ol className="space-y-2.5 text-xs text-zinc-300 leading-relaxed">
+              <li className="bg-black/30 p-3.5 rounded-xl border border-white/[0.06]">
+                <strong className="text-white">1. Calcula el ancho de cada subintervalo:</strong>{' '}
+                divide el largo del intervalo entre el número de particiones con{' '}
+                <MathView math="\Delta x = \frac{b - a}{n}" />.
               </li>
-              <li>
-                <strong className="text-white">Fijar Límites [a, b]:</strong> Define el extremo inferior <code className="text-white font-mono bg-white/[0.06] px-1 py-0.5 rounded">a</code> y superior <code className="text-white font-mono bg-white/[0.06] px-1 py-0.5 rounded">b</code>. El ancho es <code className="text-white font-mono bg-white/[0.06] px-1 py-0.5 rounded">b - a</code>.
+              <li className="bg-black/30 p-3.5 rounded-xl border border-white/[0.06]">
+                <strong className="text-white">2. Divide el intervalo en <MathView math="n" /> partes:</strong>{' '}
+                empieza en <MathView math="x_0 = a" /> y ve sumando <MathView math="\Delta x" /> cada vez para obtener cada subintervalo{' '}
+                <MathView math="[x_{i-1}, x_i]" /> hasta llegar a <MathView math="x_n = b" />.
               </li>
-              <li>
-                <strong className="text-white">Subintervalos (n):</strong> Determina en cuántas particiones dividir el intervalo. El paso es <code className="text-white font-mono bg-white/[0.06] px-1 py-0.5 rounded">Δx = (b - a) / n</code>.
+              <li className="bg-black/30 p-3.5 rounded-xl border border-white/[0.06]">
+                <strong className="text-white">3. Elige el punto muestra <MathView math="x_i^*" />:</strong>{' '}
+                según el método que te pidan, escoges el extremo izquierdo, el extremo derecho o el punto medio de cada subintervalo.
               </li>
-              <li>
-                <strong className="text-white">Elegir Método:</strong> Selecciona entre Suma Izquierda, Suma Derecha o Punto Medio según las características de la función y la precisión deseada.
+              <li className="bg-black/30 p-3.5 rounded-xl border border-white/[0.06]">
+                <strong className="text-white">4. Evalúa la función y saca el área parcial:</strong>{' '}
+                sustituye cada <MathView math="x_i^*" /> en tu función para hallar{' '}
+                <MathView math="f(x_i^*)" /> y multiplícalo por <MathView math="\Delta x" /> para obtener{' '}
+                <MathView math="f(x_i^*)\Delta x" />.
+              </li>
+              <li className="bg-black/30 p-3.5 rounded-xl border border-white/[0.06]">
+                <strong className="text-white">5. Suma todas las áreas parciales:</strong>{' '}
+                el total es tu aproximación. Mientras más grande sea <MathView math="n" />, más cerca estarás del valor real de la integral.
               </li>
             </ol>
+          </div>
+
+          {/* Ejemplo rápido resuelto */}
+          <div className="bg-black/40 border border-white/[0.08] rounded-xl p-4 sm:p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-2">
+              <span className="text-xs font-semibold text-white">
+                Ejemplo rápido resuelto
+              </span>
+              <span className="text-xs text-zinc-300">
+                <MathView math="f(x) = x^2" /> en <MathView math="[0, 2]" /> con{' '}
+                <MathView math="n = 4" /> (Suma Derecha)
+              </span>
+            </div>
+            <div className="text-xs text-zinc-300 space-y-1.5 leading-relaxed">
+              <p>
+                • Ancho constante: <MathView math="\Delta x = \frac{2 - 0}{4} = 0.5" />.
+              </p>
+              <p>
+                • Subintervalos: <MathView math="[0, 0.5]" />, <MathView math="[0.5, 1]" />,{' '}
+                <MathView math="[1, 1.5]" /> y <MathView math="[1.5, 2]" />.
+              </p>
+              <p>
+                • Puntos derechos (<MathView math="x_i^*" />): <MathView math="0.5,\; 1,\; 1.5,\; 2" />.
+              </p>
+              <p>
+                • Alturas <MathView math="f(x_i^*) = (x_i^*)^2" />: <MathView math="0.25,\; 1,\; 2.25,\; 4" />.
+              </p>
+              <p className="text-white pt-1">
+                • Resultado:{' '}
+                <MathView math="R_4 = (0.25 + 1 + 2.25 + 4) \cdot 0.5 = 3.75" />{' '}
+                <span className="text-zinc-400">
+                  (el valor exacto es <MathView math="\frac{8}{3} \approx 2.6667" />; al subir{' '}
+                  <MathView math="n" />, el resultado se acerca a <MathView math="2.6667" />).
+                </span>
+              </p>
+            </div>
           </div>
         </section>
       )}
 
-      {(activeCategory === 'all' || activeCategory === 'methods') && (
+      {/* Sección 2: Qué es cada método y cuándo se usa */}
+      {(activeSection === 'all' || activeSection === 'methods') && (
         <section className="space-y-4">
-          <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
+          <div className="border-b border-white/[0.06] pb-3">
             <h2 className="text-white font-semibold text-base tracking-tight">
-              Métodos de Aproximación
+              ¿Qué es cada método y cuándo conviene usarlo?
             </h2>
-            <span className="text-xs text-zinc-400 font-mono">
-              {filteredMethods.length} métodos disponibles
-            </span>
           </div>
 
           <div className="space-y-4">
-            {filteredMethods.map((method) => (
+            {METHODS_GUIDE.map((method) => (
               <div
                 key={method.id}
                 className="bg-zinc-900/60 backdrop-blur-xl border border-white/[0.08] rounded-2xl p-6 shadow-[0_8px_32px_rgba(0,0,0,0.4),inset_0_1px_0_0_rgba(255,255,255,0.08)] space-y-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] pb-3">
-                  <div className="flex items-center gap-3">
-                    <span className="text-sm font-bold text-white">
-                      {method.name}
-                    </span>
-                    <span className="font-mono text-xs px-2 py-0.5 rounded bg-white/[0.08] text-white font-bold border border-white/[0.12]">
-                      {method.symbol}
+                  <div className="flex items-center gap-2.5">
+                    <span className="text-sm font-bold text-white">{method.name}</span>
+                    <span className="text-xs px-2.5 py-0.5 rounded bg-white/[0.08] text-white border border-white/[0.12]">
+                      <MathView math={method.symbol} />
                     </span>
                   </div>
                   <div className="flex items-center gap-2 text-xs">
-                    <span className="text-zinc-400">Orden de Error:</span>
-                    <span className="font-mono px-2 py-0.5 rounded bg-black/40 text-white font-medium border border-white/[0.08]">
-                      {method.order}
+                    <span className="text-zinc-400">Velocidad de convergencia:</span>
+                    <span className="px-2.5 py-0.5 rounded bg-black/40 text-white border border-white/[0.08]">
+                      <MathView math={method.order} />
                     </span>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-black/40 p-3.5 rounded-xl border border-white/[0.06] text-xs font-mono">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-black/40 p-4 rounded-xl border border-white/[0.06] text-xs">
                   <div>
-                    <span className="text-zinc-400 block text-[11px] uppercase tracking-wider font-sans font-medium mb-1">
-                      Fórmula de la Suma
+                    <span className="text-zinc-400 block text-[11px] uppercase tracking-wider font-medium mb-1">
+                      Punto donde se evalúa (<MathView math="x_i^*" />)
                     </span>
-                    <span className="text-white font-semibold">{method.formula}</span>
+                    <div className="text-white overflow-x-auto py-1 scrollbar-none">
+                      <MathView math={method.samplePoint} />
+                    </div>
                   </div>
                   <div>
-                    <span className="text-zinc-400 block text-[11px] uppercase tracking-wider font-sans font-medium mb-1">
-                      Punto de Evaluación (x_i*)
+                    <span className="text-zinc-400 block text-[11px] uppercase tracking-wider font-medium mb-1">
+                      Fórmula de la suma
                     </span>
-                    <span className="text-zinc-200">{method.samplePoint}</span>
+                    <div className="text-white overflow-x-auto py-1 scrollbar-none">
+                      <MathView math={method.formula} />
+                    </div>
                   </div>
                 </div>
 
-                <p className="text-xs text-zinc-300 leading-relaxed">
-                  {method.description}
-                </p>
+                <p className="text-xs text-zinc-300 leading-relaxed">{method.summary}</p>
 
-                <div className="bg-black/30 border border-white/[0.06] rounded-xl p-3.5 text-xs shadow-inner">
-                  <strong className="text-white">Comportamiento: </strong>
-                  <span className="text-zinc-300">{method.underOverBehavior}</span>
+                <div className="bg-black/30 border border-white/[0.06] rounded-xl p-3.5 text-xs text-zinc-300 leading-relaxed">
+                  <strong className="text-white">¿Subestima o sobreestima? </strong>
+                  {method.behavior}
                 </div>
 
                 <div className="space-y-2">
-                  <span className="text-xs font-semibold text-zinc-200 uppercase tracking-wider block">
-                    ¿Cuándo utilizar este método?
+                  <span className="text-[11px] font-semibold text-zinc-200 uppercase tracking-wider block">
+                    ¿Cuándo usar este método?
                   </span>
                   <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                    {method.whenToUse.map((reason, idx) => (
+                    {method.whenToUse.map((item, idx) => (
                       <li
                         key={idx}
-                        className="bg-black/30 p-3 rounded-lg border border-white/[0.06] text-zinc-200 leading-relaxed"
+                        className="bg-black/30 p-3 rounded-lg border border-white/[0.06] text-zinc-300 leading-relaxed"
                       >
-                        {reason}
+                        {item}
                       </li>
                     ))}
                   </ul>
@@ -253,60 +325,161 @@ export const HelpTab: React.FC = () => {
               </div>
             ))}
           </div>
+
+          {/* Tabla comparativa rápida */}
+          <div className="bg-zinc-900/60 backdrop-blur-xl border border-white/[0.08] rounded-2xl p-6 shadow-[0_8px_32px_rgba(0,0,0,0.4),inset_0_1px_0_0_rgba(255,255,255,0.08)] space-y-3">
+            <h3 className="text-white font-semibold text-sm">
+              Resumen comparativo rápido
+            </h3>
+            <div className="w-full overflow-x-auto rounded-xl border border-white/[0.08] scrollbar-none">
+              <table className="w-full text-left text-xs min-w-[540px]">
+                <thead className="bg-black/60 text-zinc-300 text-[11px] border-b border-white/[0.08]">
+                  <tr>
+                    <th className="py-2.5 px-4 font-medium">Método</th>
+                    <th className="py-2.5 px-4 font-medium">Punto muestra</th>
+                    <th className="py-2.5 px-4 font-medium">Orden de error</th>
+                    <th className="py-2.5 px-4 font-medium">
+                      Si <MathView math="f(x)" /> crece
+                    </th>
+                    <th className="py-2.5 px-4 font-medium">Precisión típica</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/[0.06] text-zinc-300">
+                  <tr className="hover:bg-white/[0.02]">
+                    <td className="py-2.5 px-4 font-semibold text-white">
+                      Izquierda (<MathView math="L_n" />)
+                    </td>
+                    <td className="py-2.5 px-4">
+                      <MathView math="a + (i - 1)\Delta x" />
+                    </td>
+                    <td className="py-2.5 px-4">
+                      <MathView math="\mathcal{O}(1/n)" />
+                    </td>
+                    <td className="py-2.5 px-4">Subestima</td>
+                    <td className="py-2.5 px-4 text-zinc-400">Básica</td>
+                  </tr>
+                  <tr className="hover:bg-white/[0.02]">
+                    <td className="py-2.5 px-4 font-semibold text-white">
+                      Derecha (<MathView math="R_n" />)
+                    </td>
+                    <td className="py-2.5 px-4">
+                      <MathView math="a + i\Delta x" />
+                    </td>
+                    <td className="py-2.5 px-4">
+                      <MathView math="\mathcal{O}(1/n)" />
+                    </td>
+                    <td className="py-2.5 px-4">Sobreestima</td>
+                    <td className="py-2.5 px-4 text-zinc-400">Básica</td>
+                  </tr>
+                  <tr className="hover:bg-white/[0.02]">
+                    <td className="py-2.5 px-4 font-semibold text-white">
+                      Punto Medio (<MathView math="M_n" />)
+                    </td>
+                    <td className="py-2.5 px-4">
+                      <MathView math="a + (i - \tfrac{1}{2})\Delta x" />
+                    </td>
+                    <td className="py-2.5 px-4">
+                      <MathView math="\mathcal{O}(1/n^2)" />
+                    </td>
+                    <td className="py-2.5 px-4">Equilibrada</td>
+                    <td className="py-2.5 px-4 text-emerald-400 font-medium">Alta</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
         </section>
       )}
 
-      {(activeCategory === 'all' || activeCategory === 'matrix') && (
-        <section className="bg-zinc-900/60 backdrop-blur-xl border border-white/[0.08] rounded-2xl p-6 sm:p-7 shadow-[0_8px_32px_rgba(0,0,0,0.4),inset_0_1px_0_0_rgba(255,255,255,0.08)] space-y-4">
+      {/* Sección 3: Cómo funciona el sistema (módulo de Riemann) */}
+      {(activeSection === 'all' || activeSection === 'system') && (
+        <section className="bg-zinc-900/60 backdrop-blur-xl border border-white/[0.08] rounded-2xl p-6 sm:p-7 shadow-[0_8px_32px_rgba(0,0,0,0.4),inset_0_1px_0_0_rgba(255,255,255,0.08)] space-y-5">
           <div className="border-b border-white/[0.06] pb-3">
             <h2 className="text-white font-semibold text-base tracking-tight">
-              Comparativa y Matriz de Decisión
+              ¿Cómo usar el módulo de Sumas de Riemann?
             </h2>
           </div>
 
-          <p className="text-xs text-zinc-300">
-            Comparativa de órdenes de convergencia, comportamiento ante curvaturas y casos de aplicación sugeridos.
-          </p>
+          <div className="space-y-3 text-xs text-zinc-300 leading-relaxed">
+            <div className="bg-black/30 p-4 rounded-xl border border-white/[0.06] space-y-2">
+              <h3 className="text-white font-semibold text-xs">
+                1. Escribe tu función <MathView math="f(x)" />
+              </h3>
+              <p>
+                Ingresa la expresión usando la variable <MathView math="x" />. Al escribirla verás debajo la{' '}
+                <strong className="text-white">vista matemática</strong> con exponentes y símbolos reales para confirmar que el sistema la entendió bien. Las funciones trigonométricas se evalúan en{' '}
+                <strong className="text-white">radianes</strong>.
+              </p>
+              <p className="text-[11px] text-zinc-400 bg-white/[0.03] p-2.5 rounded-lg border border-white/[0.05]">
+                <strong className="text-zinc-200">Nota importante:</strong> Ingresa únicamente la expresión de <MathView math="f(x)" /> sin incluir <code className="font-mono text-zinc-300">dx</code> (por ejemplo: <code className="font-mono text-emerald-300">x^2 + 5x + 6</code>); el sistema añade la diferencial automáticamente al evaluar la integral definida.
+              </p>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1 text-[11px]">
+                <div className="bg-black/40 px-2.5 py-1.5 rounded-lg border border-white/[0.05] flex items-center justify-between">
+                  <code className="font-mono text-zinc-300">x^2 + 2x</code>
+                  <MathView math="x^2 + 2x" className="text-white" />
+                </div>
+                <div className="bg-black/40 px-2.5 py-1.5 rounded-lg border border-white/[0.05] flex items-center justify-between">
+                  <code className="font-mono text-zinc-300">sqrt(x)</code>
+                  <MathView math="\sqrt{x}" className="text-white" />
+                </div>
+                <div className="bg-black/40 px-2.5 py-1.5 rounded-lg border border-white/[0.05] flex items-center justify-between">
+                  <code className="font-mono text-zinc-300">sin(x)</code>
+                  <MathView math="\sin(x)" className="text-white" />
+                </div>
+                <div className="bg-black/40 px-2.5 py-1.5 rounded-lg border border-white/[0.05] flex items-center justify-between">
+                  <code className="font-mono text-zinc-300">exp(x)</code>
+                  <MathView math="e^x" className="text-white" />
+                </div>
+                <div className="bg-black/40 px-2.5 py-1.5 rounded-lg border border-white/[0.05] flex items-center justify-between">
+                  <code className="font-mono text-zinc-300">ln(x)</code>
+                  <MathView math="\ln(x)" className="text-white" />
+                </div>
+                <div className="bg-black/40 px-2.5 py-1.5 rounded-lg border border-white/[0.05] flex items-center justify-between">
+                  <code className="font-mono text-zinc-300">abs(x)</code>
+                  <MathView math="|x|" className="text-white" />
+                </div>
+              </div>
+            </div>
 
-          <div className="w-full overflow-x-auto rounded-xl border border-white/[0.08]">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-black/60 text-zinc-300 uppercase tracking-wider text-[11px] font-semibold border-b border-white/[0.08]">
-                <tr>
-                  <th className="py-3 px-4">Método</th>
-                  <th className="py-3 px-4">Orden de Error</th>
-                  <th className="py-3 px-4">Creciente (f&apos; &gt; 0)</th>
-                  <th className="py-3 px-4">Cóncava Arriba (f&apos;&apos; &gt; 0)</th>
-                  <th className="py-3 px-4">Exacto Para</th>
-                  <th className="py-3 px-4">Aplicación Principal</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/[0.06] text-zinc-300 font-mono">
-                <tr className="hover:bg-white/[0.02]">
-                  <td className="py-2.5 px-4 font-semibold text-white font-sans">Suma Izquierda (L_n)</td>
-                  <td className="py-2.5 px-4 text-white">O(1/n)</td>
-                  <td className="py-2.5 px-4 text-zinc-300 font-sans">Subestima</td>
-                  <td className="py-2.5 px-4 text-zinc-400 font-sans">Depende de f&apos;</td>
-                  <td className="py-2.5 px-4 text-zinc-400 font-sans">Constantes</td>
-                  <td className="py-2.5 px-4 text-zinc-200 font-sans text-xs">Cotas inferiores, sensores al inicio</td>
-                </tr>
-                <tr className="hover:bg-white/[0.02]">
-                  <td className="py-2.5 px-4 font-semibold text-white font-sans">Suma Derecha (R_n)</td>
-                  <td className="py-2.5 px-4 text-white">O(1/n)</td>
-                  <td className="py-2.5 px-4 text-zinc-300 font-sans">Sobreestima</td>
-                  <td className="py-2.5 px-4 text-zinc-400 font-sans">Depende de f&apos;</td>
-                  <td className="py-2.5 px-4 text-zinc-400 font-sans">Constantes</td>
-                  <td className="py-2.5 px-4 text-zinc-200 font-sans text-xs">Cotas superiores, datos al cierre</td>
-                </tr>
-                <tr className="hover:bg-white/[0.02]">
-                  <td className="py-2.5 px-4 font-semibold text-white font-sans">Punto Medio (M_n)</td>
-                  <td className="py-2.5 px-4 text-white">O(1/n²)</td>
-                  <td className="py-2.5 px-4 text-zinc-300 font-sans">Equilibrado</td>
-                  <td className="py-2.5 px-4 text-zinc-300 font-sans">Subestima</td>
-                  <td className="py-2.5 px-4 text-white font-sans">Lineales f(x) = mx + b</td>
-                  <td className="py-2.5 px-4 text-zinc-200 font-sans text-xs">Curvas continuas de alta precisión</td>
-                </tr>
-              </tbody>
-            </table>
+            <div className="bg-black/30 p-4 rounded-xl border border-white/[0.06] space-y-1.5">
+              <h3 className="text-white font-semibold text-xs">
+                2. Define los límites <MathView math="a" /> y <MathView math="b" />, y los subintervalos{' '}
+                <MathView math="n" />
+              </h3>
+              <p>
+                Puedes ingresar límites positivos, negativos o decimales. Si colocas{' '}
+                <MathView math="a > b" />, el sistema aplica automáticamente la propiedad{' '}
+                <MathView math="\int_a^b f(x)\,dx = -\int_b^a f(x)\,dx" />. En{' '}
+                <MathView math="n" /> puedes usar el deslizador o escribir manualmente cualquier entero positivo (por ejemplo{' '}
+                <MathView math="n = 4" />, <MathView math="50" /> o <MathView math="1000" />).
+              </p>
+            </div>
+
+            <div className="bg-black/30 p-4 rounded-xl border border-white/[0.06] space-y-1.5">
+              <h3 className="text-white font-semibold text-xs">
+                3. Elige el método, los decimales y (opcionalmente) el valor exacto
+              </h3>
+              <p>
+                Selecciona entre Izquierda (<MathView math="L_n" />), Derecha (<MathView math="R_n" />) o Punto Medio (
+                <MathView math="M_n" />) y cuántas cifras decimales deseas ver (4 a 6). Si ya conoces el resultado exacto de la integral, escríbelo en{' '}
+                <strong className="text-white">Valor analítico de referencia</strong> para que el sistema calcule el error absoluto y el error porcentual{' '}
+                <MathView math="Er\%" />.
+              </p>
+            </div>
+
+            <div className="bg-black/30 p-4 rounded-xl border border-white/[0.06] space-y-1.5">
+              <h3 className="text-white font-semibold text-xs">
+                4. Revisa tus resultados y la tabla paso a paso
+              </h3>
+              <p>
+                Al presionar <strong className="text-white">Calcular Suma de Riemann</strong>, obtendrás el valor de{' '}
+                <MathView math="\Delta x" />, el resultado aproximado, la comparación simultánea entre{' '}
+                <MathView math="L_n" />, <MathView math="R_n" /> y <MathView math="M_n" />, y la tabla con cada iteración{' '}
+                <MathView math="i" />, subintervalo <MathView math="[x_{i-1}, x_i]" />, punto{' '}
+                <MathView math="x_i^*" />, altura <MathView math="f(x_i^*)" /> y área parcial{' '}
+                <MathView math="f(x_i^*)\Delta x" /> lista para comparar con tu cuaderno.
+              </p>
+            </div>
           </div>
         </section>
       )}
