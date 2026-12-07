@@ -1,0 +1,268 @@
+================================================================================
+REPORTE DE AVANCE DEL PROYECTO: CESUNLAB
+Sistema Académico de Cálculo y Visualización de Integrales Definidas
+mediante Sumas de Riemann
+================================================================================
+
+Carrera: Ingeniería en Desarrollo de Software
+Asignatura: Análisis de Requerimientos
+Documento base: Actividad 2 - Elicitación de Requerimientos y Propuesta de Proyecto
+Docente: Ing. José Armando Gutiérrez Núñez
+Integrantes del equipo:
+  - Diego Cisneros Martinez (2503230549)
+  - Jesús Eduardo Borbón Izaguirre (2503230956)
+  - Iván Francisco Beltrán González (2503280380)
+  - Lehi Adán Pech (2503230430)
+  - Ramón Andrés Garibay Chavez (2503230445)
+
+--------------------------------------------------------------------------------
+1. RESUMEN EJECUTIVO DEL AVANCE
+--------------------------------------------------------------------------------
+A partir de los requerimientos levantados en la Actividad 2, el equipo desarrolló
+un prototipo funcional completo del sistema CesunLab enfocado en el método de
+Sumas de Riemann bajo un enfoque estrictamente numérico y tabular (respetando
+las inclusiones y exclusiones definidas en el alcance preliminar).
+
+Actualmente el proyecto cuenta con dos entregables técnicos funcionales:
+  1) Motor base / Prototipo de consola en Python (calculadora.py): utilizado
+     como validación temprana de la lógica matemática, manejo de signos,
+     comparación entre variantes y cálculo de errores.
+  2) Aplicación Web interactiva (carpeta riemann/): desarrollada en React 18,
+     TypeScript, Vite, Tailwind CSS y KaTeX, diseñada para uso directo de
+     estudiantes y docentes desde cualquier navegador sin instalación previa.
+
+[INSERTAR CAPTURA 1: Vista general de la aplicación web mostrando el panel de
+parámetros de entrada y el panel de resultados completos.]
+
+--------------------------------------------------------------------------------
+2. VERIFICACIÓN DE CUMPLIMIENTO CONTRA REQUERIMIENTOS ELICITADOS
+--------------------------------------------------------------------------------
+A continuación se detalla el estado de cumplimiento de cada requerimiento
+definido en la propuesta inicial (secciones b, c y e del documento base):
+
+2.1 DATOS DE ENTRADA REQUERIDOS
+--------------------------------
+[CUMPLIDO] Función f(x) a evaluar:
+  - Soporta expresiones polinómicas, algebraicas/racionales, trigonométricas
+    (evaluadas estrictamente en radianes), exponenciales y logarítmicas:
+    sin/sen, cos, tan, asin/arcsen, acos/arccos, atan/arctan, sinh, cosh, tanh,
+    exp, ln, log, log10, log2, sqrt, abs, y constantes pi y e.
+  - Incluye guía rápida de sintaxis visible debajo del campo de entrada.
+
+[CUMPLIDO] Límites de integración (a y b):
+  - Permite valores reales positivos, negativos y decimales.
+  - Aplica automáticamente la propiedad matemática:
+      ∫_a^b f(x) dx = -∫_b^a f(x) dx cuando a > b,
+    mostrando un aviso explícito tanto en la captura como en los resultados y
+    en el pie de la tabla de iteraciones.
+  - Valida que a y b no sean iguales (evitando Δx = 0).
+
+[CUMPLIDO] Número de subintervalos o particiones (n):
+  - Valida que n sea un número entero positivo (n >= 1).
+  - En la aplicación web permite hasta n = 1,000,000 manteniendo fluidez.
+
+[CUMPLIDO] Criterio de evaluación (variantes de Riemann):
+  - Soporta las 3 variantes solicitadas con su fórmula visible en pantalla:
+      * Extremo izquierdo (L_n): x_i* = a + (i - 1)Δx
+      * Extremo derecho (R_n):   x_i* = a + iΔx
+      * Punto medio (M_n):       x_i* = a + (i - 1/2)Δx
+
+[INSERTAR CAPTURA 2: Panel de Parámetros de Entrada con una función ingresada,
+su referencia en LaTeX, los límites [a, b], particiones n y el selector de
+variantes de Riemann.]
+
+2.2 RESULTADOS ESPERADOS (DATOS DE SALIDA)
+------------------------------------------
+[CUMPLIDO] Valor de Δx:
+  - Se calcula y muestra en tiempo real en el formulario y en el panel de
+    resultados con su fórmula sustituida: Δx = (b - a) / n.
+
+[CUMPLIDO] Valor aproximado de la integral definida:
+  - Se presenta con notación matemática formal y precisión decimal configurable
+    de 4, 5 o 6 decimales (6 por defecto, acorde a lo establecido en el
+    documento de elicitación; en Python configurable de 0 a 15).
+
+[CUMPLIDO] Tabla de iteraciones paso a paso:
+  - Contiene exactamente las columnas requeridas para que el estudiante valide
+    sus ejercicios manuales fila por fila:
+      1) Índice (i)
+      2) Subintervalo [x_{i-1}, x_i]
+      3) Punto evaluado (x_i*)
+      4) Valor de la función f(x_i*)
+      5) Área parcial f(x_i*)Δx
+  - Incluye pie de tabla con la sumatoria total (y el desglose del cambio de
+    signo cuando a > b).
+  - Cuenta con paginación de 50 filas por página y renderizado optimizado de
+    las primeras 500 filas cuando n es muy grande (indicando claramente que el
+    resultado final sí contempla las n particiones totales).
+
+[INSERTAR CAPTURA 3: Panel de Resultados mostrando el valor aproximado, Δx,
+el bloque de Margen de Error y la Tabla de Iteraciones paso a paso.]
+
+[CUMPLIDO] Margen de error estimado:
+  - Comparación simultánea automática entre las tres variantes (L_n, R_n, M_n)
+    junto con el cálculo de la dispersión numérica (máx - mín).
+  - Campo opcional para ingresar el valor analítico de referencia: al llenarlo,
+    calcula automáticamente el Error Absoluto |Ref - Aprox| y el Error
+    Porcentual (Er%), contemplando el caso borde cuando la referencia es 0.
+
+[INSERTAR CAPTURA 4: Ejemplo con valor analítico de referencia capturado,
+mostrando Error Absoluto, Er% y comparativa entre L_n, R_n y M_n.]
+
+2.3 VALIDACIONES DE ENTRADA Y MANEJO DE ERRORES
+-----------------------------------------------
+[CUMPLIDO] Validaciones preventivas y mensajes claros:
+  - Campos vacíos en f(x), a, b o n.
+  - Valores inválidos de n (n <= 0, decimales o texto).
+  - Límites iguales (a = b).
+  - Sintaxis mal formada, caracteres no permitidos o variables desconocidas.
+  - División entre cero y discontinuidades (resultado infinito).
+  - Evaluaciones fuera del dominio real (ej. raíz cuadrada de negativo o
+    logaritmo de número menor o igual a cero).
+
+[INSERTAR CAPTURA 5: Ejemplo de mensaje de validación claro ante una entrada
+inválida (por ejemplo, división entre cero, fuera de dominio o alerta de dx).]
+
+2.4 RESPETO AL ALCANCE (CONTROL DE EXCLUSIONES / OUT-OF-SCOPE)
+--------------------------------------------------------------
+Para evitar desviaciones de alcance (scope creep) respecto a lo acordado con
+los docentes:
+  - NO se incluyó graficación en plano cartesiano 2D/3D (salida estrictamente
+    numérica y tabular).
+  - NO se incluyó cálculo simbólico ni resolución de antiderivadas exactas.
+  - NO se incluyeron otros métodos numéricos (Trapecio, Simpson, etc.).
+  - NO se incluyeron exportaciones a PDF/Excel/CSV ni cuentas multiusuario.
+
+--------------------------------------------------------------------------------
+3. NUEVAS FUNCIONALIDADES Y LÓGICA DE VALOR AGREGADO IMPLEMENTADAS
+--------------------------------------------------------------------------------
+Durante el desarrollo se identificaron necesidades reales de usabilidad desde
+la perspectiva del estudiante de Cálculo Integral, incorporando mejoras que
+enriquecen la experiencia sin romper el alcance numérico/tabular:
+
+1. Validación inteligente de la diferencial ("dx") en tiempo real:
+   - Problema detectado: Es muy común que los estudiantes copien la integral
+     completa incluyendo "dx" (ej. "x^2 + 5x + 6 dx"), lo que provocaría un
+     error de sintaxis confuso.
+   - Solución implementada: Se creó una expresión regular especializada
+     (DIFFERENTIAL_REGEX) tanto en Python como en la web que detecta múltiples
+     variantes (dx, d(x), d x, \mathrm{d}x, x^2dx), bloquea preventivamente el
+     botón de cálculo y muestra una alerta explicando que el sistema añade la
+     diferencial automáticamente.
+
+2. Referencia matemática en tiempo real con KaTeX (LaTeX):
+   - Mientras el estudiante escribe f(x) en texto plano (ej. "sqrt(x) + 2x^2"),
+     el sistema traduce y renderiza al instante la ecuación en notación
+     matemática real debajo del campo, eliminando ambigüedades de paréntesis y
+     exponentes antes de calcular.
+
+3. Modal opcional de "Visualización de la Función de Riemann e Intervalos":
+   - Ventana flotante con animaciones suaves (renderizada con React Portal y
+     cierre con tecla Esc) que permite inspeccionar la expresión en tres modos:
+       * Integral definida
+       * Expresión completa (Integral ≈ Sumatoria con Δx sustituido)
+       * Solo Sumatoria
+   - Además muestra píldoras con los parámetros activos y un desglose dinámico
+     en tiempo real de la partición de subintervalos [x_{i-1}, x_i].
+
+[INSERTAR CAPTURA 6: Modal abierto de "Visualización de la Función de Riemann"
+mostrando el modo Completa y el desglose de subintervalos.]
+
+4. Soporte de sintaxis natural y alias en español (en el motor web):
+   - Multiplicación implícita: entiende "2x", "2sin(x)", "(x+1)(x-1)" y
+     "x(x+1)" sin obligar al alumno a escribir el asterisco "*".
+   - Alias en español: convierte automáticamente "sen", "arcsen", "arccos" y
+     "arctan" a sus equivalentes estándar.
+   - Corrección de negación unaria ante exponentes: corrige expresiones como
+     "-x^2" para evaluarse matemáticamente como -(x^2) en lugar de arrojar
+     error de compilación en JavaScript.
+
+5. Controles de captura rápida (NumberStepperInput y Presets de n):
+   - Botones de incremento/decremento con soporte de pulsación continua
+     (mantener presionado), teclas de flecha y salto rápido manteniendo Shift.
+   - Botones rápidos de particiones comunes (n = 4, 10, 20, 50, 100, 500) para
+     observar fácilmente cómo converge la aproximación al aumentar n.
+
+6. Pestaña interactiva de "Ayuda" didáctica:
+   - Guía estructurada con filtros ("Guía completa", "Tutorial paso a paso",
+     "Los 3 métodos", "Cómo usar el sistema"), los 5 pasos para resolver una
+     Suma de Riemann a mano, un ejemplo resuelto, explicación del orden de
+     convergencia O(1/n) vs O(1/n^2), tabla comparativa y guía de uso del
+     sistema.
+
+[INSERTAR CAPTURA 7: Pestaña de Ayuda mostrando el tutorial paso a paso o la
+comparativa de los 3 métodos.]
+
+--------------------------------------------------------------------------------
+4. ASPECTOS PENDIENTES POR PULIR (DEUDA TÉCNICA Y MEJORAS DETECTADAS)
+--------------------------------------------------------------------------------
+A partir de la revisión técnica del sistema actual, se identificaron los
+siguientes puntos concretos a pulir antes del cierre final:
+
+1. Aceptar constantes matemáticas en límites (a, b) y valor analítico en Web:
+   - Actualmente los campos a, b y valor analítico en la interfaz web son de
+     tipo numérico estricto, por lo que no aceptan expresiones como "pi",
+     "pi/2" o "8/3" (funcionalidad que sí existe en el prototipo de Python).
+   - Mejora: Habilitar un parser seguro de constantes y fracciones en dichos
+     campos para ejercicios trigonométricos y racionales.
+
+2. Paridad de sintaxis en el prototipo de Python (calculadora.py):
+   - En calculadora.py todavía no se procesa la multiplicación implícita
+     (por ejemplo "5x" requiere escribirse "5*x") ni los alias en español como
+     "sen(x)". Se homologará con el parser de la versión web.
+
+3. Mejoras en el formateador LaTeX (mathUtils.ts):
+   - Mejorar la visualización de fracciones complejas (ej. convertir "1/(x+1)"
+     en fracción vertical \frac{1}{x+1}) y el manejo de funciones anidadas
+     dentro de sqrt(...) y abs(...) (ej. abs(sin(x))).
+
+4. Identidad visual de "CesunLab" en la interfaz:
+   - Incorporar el logotipo/título oficial "CesunLab" y subtítulo institucional
+     en la barra superior (Header), ya que actualmente solo se muestran las
+     pestañas de navegación.
+
+5. Manejo guiado ante discontinuidades en extremos:
+   - Si una función no está definida en un extremo del intervalo (ej. ln(x) en
+     [0, 2] con Suma Izquierda), sugerir automáticamente al estudiante probar
+     con Suma Derecha o Punto Medio cuando estas sí sean evaluables.
+
+6. Suite de pruebas unitarias automatizadas:
+   - Incorporar pruebas automatizadas (Vitest para TypeScript y unittest/pytest
+     para Python) que validen la precisión matemática, límites invertidos,
+     manejo de discontinuidades y la detección de "dx" en cada cambio de código.
+
+--------------------------------------------------------------------------------
+5. PLAN PARA FUTUROS SPRINTS (HOJA DE RUTA DE EXPERIENCIA DE USUARIO)
+--------------------------------------------------------------------------------
+Pensando en la evolución del sistema para mejorar el aprendizaje autónomo y la
+usabilidad en clase, se proponen los siguientes sprints:
+
+SPRINT 1 (Corto plazo - Pulido y Usabilidad Base):
+  - Soporte de constantes (pi, e) y fracciones (pi/2, 8/3) en los campos a, b
+    y valor analítico.
+  - Homologación del parser en Python y creación de pruebas unitarias.
+  - Incorporación del branding "CesunLab" en el encabezado.
+  - Botón de "Copiar resultado / tabla" al portapapeles (formato texto plano o
+    LaTeX) para facilitar el registro en tareas.
+
+SPRINT 2 (Mediano plazo - Mejora de Experiencia Didáctica):
+  - Historial local de cálculos (usando localStorage) para comparar resultados
+    de distintos ejercicios o diferentes valores de n sin volver a capturar.
+  - Tabla de Análisis de Convergencia automática: botón que evalúa la misma
+    función para n = 4, 10, 50, 100 y 500 en una tabla resumen para demostrar
+    visualmente cómo disminuye el margen de error.
+  - Teclado matemático interactivo en pantalla (Math Keypad) con botones para
+    x^2, √, π, sin(), cos(), ln(), e^x, optimizado para celulares y tabletas.
+
+SPRINT 3 (Largo plazo - Autoevaluación y Expansión v2.0):
+  - Modo "Práctica / Autoevaluación": el estudiante ingresa su propio cálculo
+    manual de Δx y su sumatoria final; el sistema valida si es correcto o le
+    indica en qué paso/subintervalo se produjo la diferencia.
+  - (Sujeto a ampliación de alcance con los docentes) Exportación de reportes
+    académicos en CSV/PDF, adición de métodos compuestos (Regla del Trapecio y
+    Simpson 1/3 - 3/8) y un módulo opcional de visualización gráfica de los
+    rectángulos bajo la curva.
+
+================================================================================
+FIN DEL REPORTE DE AVANCE
+================================================================================
